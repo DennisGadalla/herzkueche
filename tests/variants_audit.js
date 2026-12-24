@@ -275,6 +275,26 @@ async function checkMobileChrome(page, label) {
   }
 }
 
+// Bildleisten zum Blättern: Sind Vor/Zurück-Knöpfe zu sehen, müssen sie die Leiste auch bewegen.
+async function checkScrollers(page, label) {
+  const scrollers = page.locator("[data-scroller]");
+  for (let index = 0; index < await scrollers.count(); index += 1) {
+    const track = await scrollers.nth(index).locator("[data-scroller-track]").elementHandle();
+    assert.ok(await track.evaluate((node) => node.scrollWidth > node.clientWidth + 40), `${label}: Bildleiste ${index + 1} hat nichts zu blättern`);
+    const forward = scrollers.nth(index).locator('[data-scroller-step="1"]');
+    const back = scrollers.nth(index).locator('[data-scroller-step="-1"]');
+    if (!(await forward.isVisible())) continue; // am Handy darf eine Variante allein aufs Wischen setzen
+    await forward.click();
+    await page.waitForFunction((node) => node.scrollLeft > 40, track, { timeout: 5000 })
+      .catch(() => assert.fail(`${label}: „Weiter“ bewegt Bildleiste ${index + 1} nicht`));
+    await page.waitForTimeout(700);
+    const reached = await track.evaluate((node) => node.scrollLeft);
+    await back.click();
+    await page.waitForFunction(([node, from]) => node.scrollLeft < from - 40, [track, reached], { timeout: 5000 })
+      .catch(() => assert.fail(`${label}: „Zurück“ bewegt Bildleiste ${index + 1} nicht`));
+  }
+}
+
 async function shot(page, variant, name, viewport) {
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: path.join(OUT, `${variant}-${name}-${viewport}.png`), fullPage: true });
@@ -297,10 +317,17 @@ async function shot(page, variant, name, viewport) {
           }
           if (name === "index" && viewport !== "tablet") {
             if (viewport !== "desktop") await checkMobileChrome(page, label);
+            await checkScrollers(page, label);
             await checkLightbox(page, `${label}/zeitung`, 'a[data-lightbox="zeitung"]', 1);
             await checkInquiry(page, label);
           }
           if (name === "galerie" && viewport !== "tablet") await checkGallery(page, label);
+          if (name === "impressum" || name === "datenschutz") {
+            await page.evaluate(() => window.scrollTo(0, 300));
+            await page.waitForTimeout(400);
+            const pushy = await page.locator("[data-sticky-cta]").evaluateAll((nodes) => nodes.filter((node) => node.offsetParent || getComputedStyle(node).position === "fixed" && getComputedStyle(node).display !== "none").length);
+            assert.equal(pushy, 0, `${label}: Anfrage-Leiste liegt über dem Rechtstext`);
+          }
           none(problems.filter((problem) => !/web3forms|status of 500/.test(problem)), `${label}: Fehler nach der Bedienung`);
           await context.close();
           states += 1;

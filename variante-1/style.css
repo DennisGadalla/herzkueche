@@ -137,11 +137,12 @@ h2 + .lead, h1 + .lead { margin-top: 16px; }
 .service p { margin: 8px 0 10px; color: var(--muted); font-size: .98rem; line-height: 1.55; }
 .service a { display: block; margin-top: auto; padding: 10px 0; color: var(--action); font-weight: 700; line-height: 1.45; text-decoration: none; }
 .service a::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
-.service a::after { content: "→"; display: inline-block; margin-left: 8px; transition: transform .18s var(--ease); }
+.service a span { white-space: nowrap; } /* der Pfeil bleibt beim letzten Wort */
+.service a span::after { content: "→"; display: inline-block; margin-left: 8px; transition: transform .18s var(--ease); }
 @media (hover: hover) {
   .service:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
   .service:hover img { transform: scale(1.04); }
-  .service:hover a::after { transform: translateX(4px); }
+  .service:hover a span::after { transform: translateX(4px); }
 }
 .cuisines { margin-top: clamp(28px, 4vw, 44px); font-family: var(--serif); font-size: clamp(1.1rem, 1vw + .9rem, 1.45rem); line-height: 1.5; text-align: center; }
 .cuisines span { display: block; margin-bottom: 4px; color: var(--action); font: 700 .82rem/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; }
@@ -245,12 +246,17 @@ h2 + .lead, h1 + .lead { margin-top: 16px; }
   .site-header__inner { min-height: 64px; }
   .brand img { width: 52px; }
   :root { --anchor-offset: 80px; }
-  .hero__grid, .about__grid, .press__grid, .contact__grid { grid-template-columns: minmax(0, 1fr); }
-  .hero__photo { max-width: 320px; }
+  .contact__grid { grid-template-columns: minmax(0, 1fr); }
+  .hero__grid, .about__grid, .press__grid { grid-gap: 32px; }
   .hero__photo::before { top: -10px; right: 10px; bottom: 10px; left: -10px; }
   .hero__photo figcaption { left: -12px; }
-  .about__photos { position: relative; top: 0; max-width: 420px; }
+  .about__photos { top: 88px; }
   .bites { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-gap: 8px; }
+}
+@media (max-width: 720px) {
+  .hero__grid, .about__grid, .press__grid { grid-template-columns: minmax(0, 1fr); }
+  .hero__photo { max-width: 320px; }
+  .about__photos { position: relative; top: 0; max-width: 420px; }
   .albums { grid-template-columns: minmax(0, 1fr); grid-gap: 12px; }
   .album { display: flex; align-items: center; }
   .album img { flex: none; width: 38%; }
@@ -264,4 +270,8 @@ h2 + .lead, h1 + .lead { margin-top: 16px; }
   .contact-form { grid-template-columns: minmax(0, 1fr); }
   .hero__actions .btn { display: block; }
   .timeline li { grid-template-columns: 4.6em minmax(0, 1fr); }
+}
+@media (max-width: 360px) {
+  .service { flex-direction: column; }
+  .service img { width: 100%; aspect-ratio: 16 / 9; align-self: auto; }
 }

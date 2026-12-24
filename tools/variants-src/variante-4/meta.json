@@ -1,0 +1,7 @@
+{
+  "name": "Bunt & würzig",
+  "claim": "Laut, fröhlich, voller Farbe",
+  "summary": "Wie ein Gewürzmarkt: Safrangelb, Paprikarot, Aubergine und Basilikumgrün als große Farbflächen, dazu fette Überschriften, Sticker-Knöpfe und Laufbänder – die verspielteste der vier Varianten.",
+  "theme_color": "#f5b21a",
+  "preload_fonts": ["bricolage-grotesque-800.woff2", "dm-sans-latin-wght.woff2"]
+}

@@ -108,6 +108,7 @@ button { cursor: pointer; }
     transition: transform .22s cubic-bezier(.2, 0, 0, 1), visibility 0s .22s;
   }
   .js .sticky-cta.is-visible { visibility: visible; transform: none; transition-delay: 0s; }
+  .js .page-impressum .sticky-cta, .js .page-datenschutz .sticky-cta { display: none !important; } /* Rechtstexte bleiben frei lesbar */
 }
 
 @media (prefers-reduced-motion: reduce) {

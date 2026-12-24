@@ -145,6 +145,17 @@ class BuildTest(unittest.TestCase):
             self.assertIn(f"../{variant}/", hrefs)
         self.assertIn("noindex", overview.all("meta", name="robots")[0]["content"])
         self.assertEqual(len(overview.all("h1")), 1)
+        for image in overview.all("img"):
+            self.assertTrue((ROOT / "varianten" / image["src"]).resolve().is_file(), image["src"])
+
+    def test_share_image_has_the_size_messengers_expect(self):
+        data = (ROOT / "assets/img/og/sabines-herzkueche.jpg").read_bytes()
+        self.assertLess(len(data), 250_000)
+        at = 2
+        while data[at + 1] not in (0xC0, 0xC1, 0xC2):  # bis zum Bildkopf (SOF) vorspulen
+            at += 2 + int.from_bytes(data[at + 2:at + 4], "big")
+        height, width = (int.from_bytes(data[at + offset:at + offset + 2], "big") for offset in (5, 7))
+        self.assertEqual((width, height), (1200, 630))
 
 
 class DocumentTest(unittest.TestCase):
