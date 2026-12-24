@@ -4,6 +4,7 @@ Jede Variante muss dieselben Inhalte, Verträge (Formular, Galerie, Rechtstexte)
 und Kompatibilitätsregeln erfüllen – nur Gestaltung und Aufbau dürfen abweichen.
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -13,7 +14,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "tools/variants-src"
-VARIANTS = sorted(path.name for path in SRC.glob("variante-*") if path.is_dir())
+ALL_VARIANTS = sorted(path.name for path in SRC.glob("variante-*") if path.is_dir())
+ONLY = os.environ.get("VARIANT")  # z. B. VARIANT=variante-2, um beim Bauen nur einen Entwurf zu prüfen
+VARIANTS = [name for name in ALL_VARIANTS if not ONLY or name == ONLY]
 PAGES = ("index", "galerie", "impressum", "datenschutz")
 MANIFEST = json.loads((ROOT / "assets/img/galeries/galleries.json").read_text(encoding="utf-8"))["galleries"]
 FORM_FIELDS = {
@@ -125,14 +128,16 @@ def for_pages(*names):
 
 
 class BuildTest(unittest.TestCase):
+    @unittest.skipIf(ONLY, "Vollständigkeit wird nur im Gesamtlauf geprüft")
     def test_four_concepts_exist(self):
-        self.assertEqual(VARIANTS, ["variante-1", "variante-2", "variante-3", "variante-4"])
+        self.assertEqual(ALL_VARIANTS, ["variante-1", "variante-2", "variante-3", "variante-4"])
 
     def test_generated_pages_match_their_sources(self):
-        result = subprocess.run([sys.executable, str(ROOT / "tools/build_variants.py"), "--check"],
+        result = subprocess.run([sys.executable, str(ROOT / "tools/build_variants.py"), "--check", *filter(None, [ONLY])],
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    @unittest.skipIf(ONLY, "Übersicht wird nur im Gesamtlauf geprüft")
     def test_overview_links_every_variant_and_stays_out_of_search(self):
         overview = Page(ROOT / "varianten/index.html")
         hrefs = {attrs.get("href") for attrs in overview.all("a")}

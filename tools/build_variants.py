@@ -122,7 +122,7 @@ def main(arguments):
     check = "--check" in arguments
     wanted = [argument for argument in arguments if not argument.startswith("--")]
     metas = variants()
-    files = build_overview(metas)
+    files = {} if wanted else build_overview(metas)
     for variant in metas:
         if not wanted or variant in wanted:
             files.update(build_variant(variant, metas))

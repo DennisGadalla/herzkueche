@@ -29,6 +29,17 @@ class RegressionTests(unittest.TestCase):
         self.assertIn('scrollTargetIntoView(form, { focus: name, hash: "#kontakt" })', self.js)
         self.assertIn('window.history.replaceState(null, "", hash)', self.js)
 
+    def test_sticky_header_stays_opaque_without_color_mix_support(self):
+        css = (ROOT / "assets/css/style.css").read_text(encoding="utf-8")
+        header = css[css.index("\nheader {"):]
+        header = header[:header.index("}")]
+        self.assertRegex(header, r"background:\s*rgba\([^;]+\);\s*background:\s*color-mix", "ältere Safari-Versionen brauchen eine Ersatzfarbe")
+
+    def test_gallery_descriptions_use_real_umlauts(self):
+        manifest = (ROOT / "assets/img/galeries/galleries.json").read_text(encoding="utf-8")
+        for transliterated in ("fuer", "Kueche", "Menues", "Eindruecke", "Vielfaeltige", "Anlaesse"):
+            self.assertNotIn(transliterated, manifest)
+
 
 if __name__ == "__main__":
     unittest.main()
