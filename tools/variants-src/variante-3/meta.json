@@ -1,7 +1,11 @@
 {
   "name": "Rezeptbuch",
   "claim": "Handgemacht, herzlich, zum Anfassen",
-  "summary": "Sabines persönliches Rezeptbuch, aufgeschlagen auf der karierten Tischdecke: Polaroids mit Klebestreifen, Handschrift, das Angebot als Rezept-Karteikarten und eine Postkarte als Kontaktformular.",
+  "summary": "Sabines persönliches Rezeptbuch, aufgeschlagen auf der karierten Tischdecke: Polaroids mit Klebestreifen, Handschrift, das Angebot als Rezept-Karteikarten und eine Postkarte als Kontaktformular. Beim Scrollen werden die Fotos wie von Hand dazugelegt.",
   "theme_color": "#f7f0e3",
-  "preload_fonts": ["caveat-700.woff2", "lora-latin-wght.woff2"]
+  "preload_fonts": [
+    "caveat-700.woff2",
+    "lora-latin-wght.woff2"
+  ],
+  "motion": ".section__head, .sheet, .snapshot, .recipe, .cuisines__title, .stamps li, .wall li, .stacks__title, .stack, .clipping, .press__text, .postcard, .gallery__head, .thumbs, .cta-band"
 }

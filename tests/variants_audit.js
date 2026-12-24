@@ -61,8 +61,33 @@ async function scrollThrough(page) {
   await page.waitForFunction(() => [...document.images].every((image) => image.complete || !image.offsetParent), null, { timeout: 15000 });
 }
 
+/* Läuft im Browser: Animationen, die noch laufen und in keinem anhaltbaren Laufband stecken. */
+function endlessMotion() {
+  return document.getAnimations()
+    .filter((animation) => animation.playState === "running" && animation.effect && animation.effect.target)
+    .filter((animation) => !(animation.effect.target.closest(".ticker") && document.querySelector(".ticker details, .ticker button")))
+    .map((animation) => `${animation.animationName || "Übergang"} an .${animation.effect.target.getAttribute("class") || animation.effect.target.tagName}`);
+}
+
+/* Einblenden beim Scrollen: Der sichtbare Einstieg wird nie versteckt, nach dem Scrollen ist alles da. */
+async function checkMotion(page, label) {
+  await page.waitForTimeout(500);
+  const hidden = () => page.evaluate(() => [...document.querySelectorAll(".will-reveal")]
+    .filter((node) => node.offsetParent && getComputedStyle(node).opacity !== "1")
+    .map((node) => {
+      const box = node.getBoundingClientRect();
+      return { name: `${node.tagName.toLowerCase()}.${node.className}`, inView: box.top < window.innerHeight && box.bottom > 0 };
+    }));
+  const waiting = await hidden();
+  assert.ok(waiting.length >= 4, `${label}: kaum etwas zum Einblenden vorbereitet (${waiting.length})`);
+  none(waiting.filter((item) => item.inView).map((item) => item.name), `${label}: sichtbarer Einstieg wird versteckt`);
+}
+
 async function checkLayout(page, label, problems) {
   await scrollThrough(page);
+  const stuck = () => [...document.querySelectorAll(".will-reveal")].filter((node) => node.offsetParent).map((node) => `${node.tagName.toLowerCase()}.${node.className}`);
+  await page.waitForFunction(() => ![...document.querySelectorAll(".will-reveal")].some((node) => node.offsetParent), null, { timeout: 4000 }).catch(() => {});
+  none(await page.evaluate(stuck), `${label}: bleibt nach dem Scrollen unsichtbar`);
   const report = await page.evaluate(() => {
     const visible = (node) => {
       const box = node.getBoundingClientRect();
@@ -122,12 +147,14 @@ async function settled(page) {
 }
 
 /* Liegt das Element sichtbar im Bild – also auch nicht unter einer festen Kopfzeile? */
-async function uncovered(page, selector) {
+/* Leerer Text = frei sichtbar; sonst steht da, was darüber liegt oder wo das Element gelandet ist. */
+async function covering(page, selector) {
   return page.evaluate((target) => {
     const node = document.querySelector(target);
     const box = node.getBoundingClientRect();
     const hit = document.elementFromPoint(box.left + box.width / 2, box.top + Math.min(box.height / 2, 20));
-    return Boolean(hit) && (node === hit || node.contains(hit));
+    if (hit && (node === hit || node.contains(hit))) return "";
+    return hit ? `verdeckt von <${hit.tagName.toLowerCase()} class="${hit.getAttribute("class") || ""}">` : `außerhalb des Bildschirms (oben ${Math.round(box.top)} von ${innerHeight})`;
   }, selector);
 }
 
@@ -154,7 +181,8 @@ async function checkInquiry(page, label) {
   await service.click();
   await settled(page);
   assert.equal(await form.locator("[name=anliegen]").inputValue(), "Kochkurs", `${label}: Anliegen nicht vorgewählt`);
-  assert.ok(await uncovered(page, "[data-contact-form] [name=anliegen]"), `${label}: vorgewähltes Anliegen nicht im Bild`);
+  const preset = await covering(page, "[data-contact-form] [name=anliegen]");
+  assert.equal(preset, "", `${label}: vorgewähltes Anliegen nicht frei im Bild – ${preset}`);
 
   // Leeres Formular: der Browser hält die Anfrage zurück.
   await submit.click();
@@ -178,6 +206,7 @@ async function checkInquiry(page, label) {
 
   // Erfolgsfall: Bestätigung statt Formular, Inhalt vollständig übertragen.
   reply = { status: 200, body: { success: true, message: "ok" } };
+  await settled(page); // die Klicks davor haben die Seite weich gescrollt – erst in Ruhe senden, wie ein Mensch es täte
   await submit.click();
   await page.waitForFunction(() => document.querySelector("[data-contact-form]").getAttribute("aria-busy") === "true");
   release();
@@ -192,8 +221,12 @@ async function checkInquiry(page, label) {
   assert.ok(sent.access_key.length > 20, `${label}: Schlüssel fehlt`);
   assert.ok(await form.isHidden(), `${label}: Formular bleibt nach Erfolg stehen`);
   assert.ok(await success.evaluate((node) => node === document.activeElement), `${label}: Bestätigung nicht fokussiert`);
+  assert.ok(await success.locator(".burst__piece").count() >= 6, `${label}: kein kleines Feuerwerk nach dem Senden`);
+  await page.waitForFunction(() => !document.querySelector(".burst"), null, { timeout: 5000 })
+    .catch(() => assert.fail(`${label}: Feuerwerk räumt sich nicht weg`));
   await settled(page);
-  assert.ok(await uncovered(page, "[data-form-success]"), `${label}: Bestätigung verdeckt oder nicht im Bild`);
+  const thanks = await covering(page, "[data-form-success]");
+  assert.equal(thanks, "", `${label}: Bestätigung nicht frei im Bild – ${thanks}`);
   await success.locator("[data-form-again]").click();
   assert.ok(await form.isVisible(), `${label}: Formular kommt nicht zurück`);
   assert.equal(await form.locator("[name=name]").inputValue(), "", `${label}: Formular nicht geleert`);
@@ -308,8 +341,10 @@ async function shot(page, variant, name, viewport) {
     for (const variant of VARIANTS) {
       for (const viewport of Object.keys(VIEWPORTS)) {
         for (const name of PAGES) {
+          if (process.env.ONLY && process.env.ONLY !== `${name}/${viewport}`) continue;
           const label = `${variant}/${name}/${viewport}`;
           const { context, page, problems } = await open(browser, variant, name, viewport);
+          if ((name === "index" || name === "galerie") && viewport !== "tablet") await checkMotion(page, label);
           await checkLayout(page, label, problems);
           if (viewport === "desktop" || viewport === "mobile") {
             await shot(page, variant, name, viewport);
@@ -337,13 +372,14 @@ async function shot(page, variant, name, viewport) {
       // Ohne JavaScript: alles sichtbar, nichts wartet auf ein Skript.
       for (const name of ["index", "galerie"]) {
         const { context, page } = await open(browser, variant, name, "mobile", { javaScriptEnabled: false });
+        await page.waitForTimeout(1800); // reine CSS-Einstiege (ohne Skript) dürfen ausspielen – danach muss alles sichtbar sein
         const report = await page.evaluate(() => ({
           overflow: document.documentElement.scrollWidth - window.innerWidth,
           thumbs: [...document.querySelectorAll(".thumbs li")].filter((item) => item.offsetParent).length,
           deadButtons: [...document.querySelectorAll("[data-gallery-more], [data-scroller-step], [data-form-again]")].filter((node) => node.offsetParent).length,
           sticky: [...document.querySelectorAll("[data-sticky-cta]")].filter((node) => node.offsetParent).length,
           form: document.querySelectorAll("form[data-contact-form][action^='https://api.web3forms.com']").length,
-          hiddenText: [...document.querySelectorAll("main h1, main h2, main h3, main p")].filter((node) => {
+          hiddenText: [...document.querySelectorAll("main h1, main h2, main h3, main p, main li, main figure, main img, main a")].filter((node) => {
             const style = getComputedStyle(node);
             return !node.closest("[hidden]") && (style.opacity === "0" || style.visibility === "hidden");
           }).length,
@@ -357,11 +393,18 @@ async function shot(page, variant, name, viewport) {
         states += 1;
       }
 
+      // Dauerschleifen gibt es nur dort, wo man sie anhalten kann (Laufbänder mit Pause-Knopf).
+      const loops = await open(browser, variant, "index", "desktop");
+      await loops.page.waitForTimeout(6500);
+      none(await loops.page.evaluate(endlessMotion), `${variant}: Bewegung läuft länger als fünf Sekunden und lässt sich nicht anhalten`);
+      await loops.context.close();
+
       // Wer Bewegung reduziert haben möchte, bekommt keine laufenden Animationen.
       const calm = await open(browser, variant, "index", "desktop", { reducedMotion: "reduce" });
       await calm.page.waitForTimeout(400);
       const running = await calm.page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === "running").length);
       assert.equal(running, 0, `${variant}: Animationen laufen trotz „Bewegung reduzieren“`);
+      assert.equal(await calm.page.locator(".will-reveal").count(), 0, `${variant}: versteckt Inhalte trotz „Bewegung reduzieren“`);
       await calm.context.close();
       states += 1;
     }

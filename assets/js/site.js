@@ -101,6 +101,7 @@
         form.hidden = true;
         success.hidden = false;
         success.focus();
+        celebrate(success);
       }
 
       var timer = setTimeout(function () { finish(false); }, REQUEST_TIMEOUT);
@@ -249,7 +250,63 @@
     });
   }
 
-  [initYear, initMenu, initTopics, initContactForm, initLightbox, initGalleries, initStickyCta, initScrollers]
+  function calm() {
+    return !window.matchMedia || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  /* Einblenden beim Scrollen: Was einblendet, nennt jede Variante in <body data-motion="Selektoren">.
+     Versteckt wird nur, was beim Laden unterhalb des Bildschirms liegt. Wer vorbeigescrollt ist, sieht alles. */
+  function initMotion() {
+    var selectors = doc.body.getAttribute("data-motion");
+    if (!selectors || calm() || !window.IntersectionObserver) return;
+    var fold = window.innerHeight;
+
+    function settle(node) {
+      node.classList.remove("will-reveal");
+      node.style.animationDelay = "";
+    }
+
+    var observer = new IntersectionObserver(function (entries) {
+      var step = 0;
+      entries.forEach(function (entry) {
+        var node = entry.target;
+        if (!entry.isIntersecting) return;
+        observer.unobserve(node);
+        node.classList.add("is-inview");
+        if (entry.boundingClientRect.bottom < 0) { settle(node); return; }
+        node.style.animationDelay = Math.min(step, 6) * 70 + "ms";
+        step += 1;
+        on(node, "animationend", function (event) { if (event.target === node) settle(node); });
+        setTimeout(function () { settle(node); }, 1800);
+      });
+    }, { rootMargin: "99999px 0px -10% 0px" });
+
+    $$(selectors).forEach(function (node) {
+      if (node.getBoundingClientRect().top < fold) { node.classList.add("is-inview"); return; }
+      node.classList.add("will-reveal");
+      observer.observe(node);
+    });
+    doc.documentElement.classList.add("has-motion");
+  }
+
+  /* Dankeschön nach dem Absenden: ein paar Herzen steigen auf und räumen sich selbst weg. */
+  function celebrate(host) {
+    if (calm()) return;
+    var burst = element("span", "burst");
+    burst.setAttribute("aria-hidden", "true");
+    for (var i = 0; i < 9; i += 1) {
+      var piece = element("span", "burst__piece", "", "\u2665\uFE0E");
+      piece.style.left = 6 + i * 11 + "%";
+      piece.style.fontSize = 0.9 + (i * 7 % 5) * 0.16 + "rem";
+      piece.style.animationDelay = (i * 5 % 4) * 110 + "ms";
+      piece.style.setProperty("--drift", (i % 2 ? 14 : -14) + "px");
+      burst.appendChild(piece);
+    }
+    host.appendChild(burst);
+    setTimeout(function () { if (burst.parentNode) burst.parentNode.removeChild(burst); }, 2200);
+  }
+
+  [initYear, initMenu, initTopics, initContactForm, initLightbox, initGalleries, initStickyCta, initScrollers, initMotion]
     .forEach(function (init) {
       try { init(); } catch (error) { if (window.console) window.console.error(error); }
     });

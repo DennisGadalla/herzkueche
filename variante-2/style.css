@@ -534,3 +534,22 @@ figcaption { margin-top: 8px; color: var(--muted); font: italic .9375rem/1.4 var
   .site-header { margin-top: 28px; }
   .site-footer { padding-bottom: 30px; }
 }
+
+/* ---------- Bewegung (Zugabe) ----------
+   Die Klassen .will-reveal/.is-inview setzt site.js; ohne Skript oder mit „Bewegung reduzieren“ steht alles einfach da.
+   Farbdruck: Fotos kommen schwarz-weiß aus der Presse und bekommen Farbe, sobald sie auftauchen. */
+.front__photo img { animation: develop 1.7s var(--ease) .25s both; }
+@keyframes develop { from { filter: grayscale(1) contrast(1.1); } }
+.will-reveal img, .is-inview img { transition: filter 1.2s var(--ease) .25s, transform .25s var(--ease); }
+.will-reveal:not(.is-inview) img { filter: grayscale(1) contrast(1.1); }
+
+.cover__sheet.will-reveal.is-inview { animation-name: sheet-in; animation-duration: .9s; }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(28px) rotate(-7deg); } }
+.weather.is-inview .weather__title svg { animation: sunrise 1.4s var(--ease) .3s both; }
+@keyframes sunrise { from { transform: rotate(-140deg) scale(.5); } }
+.coupon.is-inview .coupon__cut svg { animation: snip 1.5s var(--ease) .5s both; }
+@keyframes snip {
+  25% { transform: translateX(16px) rotate(-12deg); }
+  50% { transform: translateX(32px) rotate(8deg); }
+  75% { transform: translateX(16px) rotate(-8deg); }
+}

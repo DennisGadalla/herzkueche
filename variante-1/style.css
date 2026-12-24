@@ -98,7 +98,7 @@ h2 + .lead, h1 + .lead { margin-top: 16px; }
 .hero { padding: clamp(32px, 6vw, 80px) 0 clamp(40px, 5vw, 64px); overflow: hidden; }
 .hero__grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); grid-gap: clamp(28px, 6vw, 80px); align-items: center; }
 .motto { display: flex; align-items: center; margin-bottom: 18px; color: var(--action); font-family: var(--serif); font-size: 1.2rem; }
-.motto svg { margin-right: 10px; color: var(--heart); animation: heartbeat 2.8s var(--ease) infinite; }
+.motto svg { margin-right: 10px; color: var(--heart); animation: heartbeat 2.4s var(--ease) 2; }
 @keyframes heartbeat { 0%, 24%, 100% { transform: scale(1); } 8% { transform: scale(1.22); } 16% { transform: scale(1.06); } }
 .hero .lead { max-width: 33em; margin-top: 22px; }
 .hero__actions { margin: 30px -6px 0; }
@@ -275,3 +275,22 @@ h2 + .lead, h1 + .lead { margin-top: 16px; }
   .service { flex-direction: column; }
   .service img { width: 100%; aspect-ratio: 16 / 9; align-self: auto; }
 }
+
+/* Bewegung & kleine Spielereien – reine Zugabe. Die Klassen .will-reveal/.is-inview setzt site.js;
+   ohne Skript oder mit „Bewegung reduzieren“ steht alles einfach da. */
+.stroke { position: relative; display: inline-block; }
+.stroke svg { position: absolute; bottom: -.1em; left: -3%; width: 106%; height: .2em; overflow: visible; fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; }
+.stroke path { stroke-dasharray: 130; stroke-dashoffset: 130; animation: draw .9s .45s cubic-bezier(.3, .6, .2, 1) forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+.hero__photo::before { animation: peek 1s .15s var(--ease) both; }
+@keyframes peek { from { opacity: 0; transform: translate(14px, 14px); } }
+.hero__photo figcaption { animation: pop .5s .7s cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.9); } }
+
+.eyebrow img { transition: transform .7s cubic-bezier(.3, 1.5, .5, 1) .2s; }
+.will-reveal:not(.is-inview) .eyebrow img { transform: scale(.5) rotate(-18deg); }
+.press__clipping.will-reveal.is-inview { animation-name: clip-in; animation-duration: .9s; }
+@keyframes clip-in { from { opacity: 0; transform: translateY(26px) rotate(-6deg); } }
+.is-inview .contact__hello img { animation: wave 1s .6s var(--ease); }
+@keyframes wave { 30% { transform: rotate(-9deg); } 65% { transform: rotate(6deg); } }

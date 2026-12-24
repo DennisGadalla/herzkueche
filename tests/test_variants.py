@@ -322,6 +322,26 @@ class LegalTest(unittest.TestCase):
         self.assertIn(text_of(re.sub(r'<span class="tag">.*?</span>', "", panel)), doc.plain)
 
 
+class MotionTest(unittest.TestCase):
+    """Bewegung ist Zugabe: Welche Elemente einblenden, sagt jede Variante selbst – verstecken darf nur das Skript."""
+
+    @for_pages("index", "galerie")
+    def test_pages_name_what_scrolls_into_view(self, variant, doc):
+        selectors = [part for part in doc.all("body")[0].get("data-motion", "").split(",") if part.strip()]
+        self.assertGreaterEqual(len(selectors), 3)
+
+    def test_shared_layer_reveals_only_through_script_classes(self):
+        js = (ROOT / "assets/js/site.js").read_text(encoding="utf-8")
+        for token in ("data-motion", "IntersectionObserver", "prefers-reduced-motion", "will-reveal", "is-inview", "burst__piece"):
+            self.assertIn(token, js)
+        css = strip_comments((ROOT / "assets/css/base.css").read_text(encoding="utf-8"))
+        self.assertRegex(css, r"\.will-reveal\s*\{[^}]*opacity:\s*0")
+        self.assertRegex(css, r"@keyframes reveal-up\s*\{\s*from\s*\{[^}]*\}\s*\}", "ohne Zielbild, damit gedrehte Elemente in ihrer Lage landen")
+        for name in ["assets/css/base.css"] + [f"{variant}/style.css" for variant in VARIANTS]:
+            sheet = strip_comments((ROOT / name).read_text(encoding="utf-8"))
+            self.assertNotRegex(sheet, r"\[data-motion[^{]*\{[^}]*opacity:\s*0", name)
+
+
 class CompatibilityTest(unittest.TestCase):
     def stylesheets(self):
         yield ROOT / "assets/css/base.css"

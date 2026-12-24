@@ -120,7 +120,7 @@ h1 + .lead, h2 + .lead { margin-top: 20px; }
 .hero { position: relative; padding: clamp(30px, 5vw, 60px) 0 clamp(52px, 7vw, 92px); background: var(--saffron); overflow: hidden; }
 .hero__grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); grid-gap: clamp(28px, 5vw, 64px); align-items: center; }
 .motto { font-size: 1rem; letter-spacing: .02em; text-transform: none; }
-.motto svg { margin-right: 8px; color: var(--paprika); animation: beat 2.6s var(--ease) infinite; }
+.motto svg { margin-right: 8px; color: var(--paprika); animation: beat 2.4s var(--ease) 2; }
 @keyframes beat { 0%, 24%, 100% { transform: scale(1); } 8% { transform: scale(1.28); } 16% { transform: scale(1.06); } }
 .hero h1 { max-width: 6em; }
 .pop {
@@ -136,9 +136,9 @@ h1 + .lead, h2 + .lead { margin-top: 20px; }
   content: ""; position: absolute; z-index: 1; top: 5%; left: -3%; width: 46px; height: 46px; background: #fff;
   -webkit-clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
   clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
-  animation: twinkle 3.4s var(--ease) infinite;
+  animation: twinkle 2.4s var(--ease) 2;
 }
-.hero__art::after { top: auto; right: 3%; bottom: 3%; left: auto; width: 30px; height: 30px; animation-delay: -1.7s; }
+.hero__art::after { top: auto; right: 3%; bottom: 3%; left: auto; width: 30px; height: 30px; animation-delay: -1.2s; }
 @keyframes twinkle { 50% { transform: scale(.5) rotate(45deg); } }
 .hero__photo img {
   width: 100%; border: 5px solid var(--ink); border-radius: 61% 39% 47% 53% / 52% 46% 54% 48%;
@@ -156,11 +156,13 @@ h1 + .lead, h2 + .lead { margin-top: 20px; }
   position: absolute; top: -6%; right: -7%; width: 37%; border: 4px solid var(--ink); border-radius: 50%;
   background: var(--aubergine); box-shadow: 5px 5px 0 var(--ink);
 }
-.seal__ring { width: 100%; height: auto; animation: spin 30s linear infinite; }
+.seal__ring { width: 100%; height: auto; animation: spin 4.5s cubic-bezier(.45, 0, .15, 1) .4s 1; }
 .seal__ring text { fill: var(--cream); font: 800 17px var(--display); letter-spacing: .08em; text-transform: uppercase; }
 .seal__dot { fill: var(--saffron); }
-.seal > svg + svg { position: absolute; top: 50%; left: 50%; width: 34%; height: 34%; margin: -17% 0 0 -17%; color: #ff6a45; animation: beat 2.6s var(--ease) infinite; }
+.seal > svg + svg { position: absolute; top: 50%; left: 50%; width: 34%; height: 34%; margin: -17% 0 0 -17%; color: #ff6a45; animation: beat 2.4s var(--ease) 2; }
 @keyframes spin { to { transform: rotate(360deg); } }
+@keyframes spin-again { to { transform: rotate(360deg); } }
+@media (hover: hover) { .hero__art:hover .seal__ring { animation-name: spin-again; animation-delay: 0s; } }
 
 /* Laufbänder: reine Zierde, der Inhalt steht auch als normaler Text auf der Seite. */
 .ticker {
@@ -171,7 +173,6 @@ h1 + .lead, h2 + .lead { margin-top: 20px; }
 .ticker__tape { margin: 0 -3%; border-top: var(--line); border-bottom: var(--line); transform: rotate(-1.4deg); }
 .ticker__row { overflow: hidden; background: var(--ink); color: var(--saffron); }
 .ticker__row--back { background: var(--paprika); color: #fff; }
-.ticker--b .ticker__row--back { background: var(--saffron); color: var(--ink); }
 .ticker__track {
   display: flex; width: max-content; padding: 9px 0 10px;
   font: 800 clamp(1.5rem, 1.5vw + 1.05rem, 2.5rem)/1.1 var(--display); text-transform: uppercase; white-space: nowrap;
@@ -183,7 +184,6 @@ h1 + .lead, h2 + .lead { margin-top: 20px; }
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ff6a45' d='M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .ticker__row--back span::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23f5b21a' d='M12 0c1.2 6.6 5.4 10.8 12 12-6.6 1.2-10.8 5.4-12 12-1.2-6.6-5.4-10.8-12-12 6.6-1.2 10.8-5.4 12-12z'/%3E%3C/svg%3E"); }
-.ticker--b .ticker__row--back span::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23c8361c' d='M12 0c1.2 6.6 5.4 10.8 12 12-6.6 1.2-10.8 5.4-12 12-1.2-6.6-5.4-10.8-12-12 6.6-1.2 10.8-5.4 12-12z'/%3E%3C/svg%3E"); }
 @keyframes ticker { to { transform: translateX(-25%); } }
 .ticker__pause { position: absolute; z-index: 2; top: 50%; right: 14px; margin-top: -23px; }
 .ticker__pause summary {
@@ -260,12 +260,9 @@ h1 + .lead, h2 + .lead { margin-top: 20px; }
 .kitchens h3 { margin: 0 20px 6px 0; }
 .kitchens ul { display: flex; flex-wrap: wrap; margin: 0 -5px; padding: 0; list-style: none; }
 .kitchens li {
-  margin: 6px 5px; padding: 6px 16px 7px; border: var(--line); border-radius: 999px; background: var(--saffron);
-  font: 800 1.08rem/1.25 var(--display); box-shadow: 3px 3px 0 var(--ink); transform: rotate(-2deg);
+  margin: 6px 5px; padding: 6px 16px 7px; border: 2px solid var(--ink); border-radius: 999px; background: #fff;
+  font: 800 1.08rem/1.25 var(--display);
 }
-.kitchens li:nth-child(4n+2) { background: var(--paprika); color: #fff; transform: rotate(1.5deg); }
-.kitchens li:nth-child(4n+3) { background: var(--basil); color: var(--cream); transform: rotate(-1deg); }
-.kitchens li:nth-child(4n) { background: var(--aubergine); color: var(--cream); transform: rotate(2deg); }
 
 /* Impressionen */
 .taste { background: var(--saffron); }
@@ -488,3 +485,20 @@ h1 + .lead, h2 + .lead { margin-top: 20px; }
   .contact__ways a { padding-right: 10px; font-size: 1rem; }
   .contact__ways svg { width: 42px; height: 42px; margin-right: 10px; padding: 9px; }
 }
+
+/* ---------- Bewegung (Zugabe) ----------
+   Die Klassen .will-reveal/.is-inview setzt site.js; ohne Skript oder mit „Bewegung reduzieren“ steht alles einfach da.
+   Leitidee: Sticker werden aufgeklebt – sie ploppen mit leichtem Schwung an ihren Platz. */
+.pop { animation: stick .5s var(--pop) .1s both; }
+@keyframes stick { from { transform: rotate(-9deg) scale(1.16); } }
+.seal { animation: seal-in .6s var(--pop) .5s both; }
+@keyframes seal-in { from { opacity: 0; transform: scale(.3) rotate(-50deg); } }
+.hero__photo figcaption { animation: tag-in .5s var(--pop) .85s both; }
+@keyframes tag-in { from { opacity: 0; transform: translateX(-24px) rotate(-14deg); } }
+
+.service.will-reveal.is-inview, .album.will-reveal.is-inview, .years li.will-reveal.is-inview, .press__poster.will-reveal.is-inview {
+  animation-name: pop-in; animation-duration: .55s; animation-timing-function: var(--pop);
+}
+@keyframes pop-in { from { opacity: 0; transform: translateY(26px) scale(.93) rotate(-2.5deg); } }
+.eyebrow { transition: transform .5s var(--pop) .15s; }
+.will-reveal:not(.is-inview) .eyebrow { transform: rotate(-9deg) scale(.8); }

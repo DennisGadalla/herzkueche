@@ -1,7 +1,11 @@
 {
   "name": "Küchen-Zeitung",
   "claim": "Extrablatt mit Augenzwinkern",
-  "summary": "Die ganze Seite als Titelblatt einer Zeitung – abgeleitet aus Sabines eigener Illustration: Frakturkopf, Schlagzeilen, Kleinanzeigen fürs Angebot und ein Coupon als Kontaktformular.",
+  "summary": "Die ganze Seite als Titelblatt einer Zeitung – abgeleitet aus Sabines eigener Illustration: Frakturkopf, Schlagzeilen, Kleinanzeigen fürs Angebot und ein Coupon als Kontaktformular. Die Fotos erscheinen wie frisch gedruckt – erst schwarz-weiß, dann in Farbe.",
   "theme_color": "#f3eee3",
-  "preload_fonts": ["unifrakturcook-latin-700-normal.woff2", "playfair-display-latin-wght-normal.woff2"]
+  "preload_fonts": [
+    "unifrakturcook-latin-700-normal.woff2",
+    "playfair-display-latin-wght-normal.woff2"
+  ],
+  "motion": ".rubric-head, .portrait__main, .portrait__side, .ad, .weather, .strip li, .archive, .cover__sheet, .cover__text, .contact__side, .coupon, .gallery__head, .thumbs, .cta-band"
 }

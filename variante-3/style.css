@@ -127,11 +127,11 @@ a { text-underline-offset: 3px; }
   background: var(--note) linear-gradient(170deg, rgba(255, 255, 255, .4), rgba(255, 255, 255, 0) 40%, rgba(196, 150, 20, .16));
   box-shadow: 2px 7px 10px rgba(59, 42, 32, .22);
   font: 700 1.75rem/1 var(--hand);
-  transform: rotate(-4deg); transform-origin: 50% 8px; animation: sway 6s ease-in-out infinite;
+  transform: rotate(-4deg); transform-origin: 50% 8px; animation: sway 2.5s ease-in-out 2;
 }
 @keyframes sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(-2.2deg); } }
 .hero h1 { margin-bottom: 1.25rem; font-size: 3.5rem; font-size: clamp(3.5rem, 6.3vw, 5.25rem); line-height: .95; }
-.scribble { padding-bottom: .08em; background: var(--scribble) no-repeat 50% 100%; background-size: 100% .3em; white-space: nowrap; }
+.scribble { padding-bottom: .08em; background: var(--scribble) no-repeat 0 100%; background-size: 100% .3em; white-space: nowrap; }
 .hero .lead { max-width: 31em; }
 .hero__actions { margin: 1.25rem -6px 0; }
 .hero__actions .btn { margin: 6px; }
@@ -140,8 +140,8 @@ a { text-underline-offset: 3px; }
 .hero__hello svg { display: inline-block; width: 56px; height: auto; margin: 6px 0 0 8px; vertical-align: top; }
 .polaroid--hero { width: 78%; max-width: 21rem; margin: 0 auto; padding: 12px 12px 0; transform: rotate(2.5deg); }
 .polaroid--hero::before { top: 8px; right: -36px; left: auto; margin: 0; transform: rotate(38deg); }
-.polaroid--hero figcaption { padding: 12px 6px 14px; font-size: 1.5rem; text-align: right; }
-.polaroid--side { position: absolute; left: 3%; bottom: 1rem; width: 34%; max-width: 10.5rem; padding: 7px 7px 0; transform: rotate(-6deg); }
+.polaroid--hero figcaption { padding: 12px 6px 14px; font-size: 1.375rem; text-align: right; }
+.polaroid--side { position: absolute; left: 1%; bottom: 1rem; width: 31%; max-width: 10.5rem; padding: 7px 7px 0; transform: rotate(-6deg); }
 .polaroid--side figcaption { padding: 6px 0 8px; font-size: 1.25rem; }
 
 /* Abschnitte */
@@ -149,7 +149,7 @@ a { text-underline-offset: 3px; }
 .section--kraft { background: var(--kraft); }
 .section__head { max-width: 43rem; margin: 0 auto 2.5rem; text-align: center; }
 .section__head h2 { margin: .9rem 0 .9rem; }
-.section__head h2::after { content: ""; display: block; width: 7rem; height: .7rem; margin: .5rem auto 0; background: var(--scribble) no-repeat 50% 50%; background-size: 100% 100%; }
+.section__head h2::after { content: ""; display: block; width: 7rem; height: .7rem; margin: .5rem auto 0; background: var(--scribble) no-repeat 0 50%; background-size: 100% 100%; transition: background-size .7s ease-out .35s; }
 .band { height: 28px; background-color: #fdf7ef; background-image: var(--check); background-size: 28px 28px; box-shadow: 0 2px 5px rgba(59, 42, 32, .22), 0 -1px 3px rgba(59, 42, 32, .12); }
 
 /* Über mich: liniertes Blatt und eingeklebte Fotos */
@@ -175,10 +175,11 @@ a { text-underline-offset: 3px; }
 .sheet h2 { position: relative; top: .375rem; margin-bottom: 1.75rem; font-size: 3rem; line-height: 3.5rem; }
 .sheet p + p { margin-top: 1.75rem; }
 .sheet h3 { position: relative; top: -.15rem; margin-top: 1.75rem; font-size: 2rem; line-height: 1.75rem; color: var(--red); }
-.stations { margin: 0; padding: 0; list-style: none; font: 700 1.5rem/1.75rem var(--hand); }
+.stations { margin: 0; padding: 0; list-style: none; font: 400 1.0625rem/1.75rem var(--text); }
 .stations li { display: flex; }
-.stations__year { flex: 0 0 4.75rem; color: var(--red); }
-.stations a { text-decoration-color: var(--red); text-decoration-thickness: 2px; }
+.stations li > :last-child { min-width: 0; -webkit-hyphens: auto; hyphens: auto; overflow-wrap: break-word; }
+.stations__year { flex: 0 0 4.25rem; color: var(--red); font: 700 1.5rem/1.75rem var(--hand); }
+.stations a { text-decoration-color: var(--red); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .about__photos { text-align: center; }
 .snapshot { position: relative; display: inline-block; width: 46%; vertical-align: top; transform: rotate(-2.5deg); }
 .snapshot--two { margin: 1.75rem 0 0 4%; transform: rotate(3deg); }
@@ -378,6 +379,11 @@ a { text-underline-offset: 3px; }
 .legal-sep { height: 0; margin: 2.25rem 0 0; border: 0; border-top: 2px dashed var(--edge); }
 .legal__back { margin-top: 2.5rem; }
 
+@media (max-width: 359px) {
+  .polaroid--hero figcaption { font-size: 1.1875rem; }
+  .recipe h3 { font-size: 1.9375rem; }
+}
+
 @media (hover: hover) {
   .btn:hover { background: var(--note); }
   .btn--primary:hover { background: #a02313; }
@@ -471,6 +477,30 @@ a { text-underline-offset: 3px; }
   .postcard__ways { grid-column: 2; grid-row: 2; padding: 1.75rem 2.25rem 2.25rem; border-top: 0; border-left: 2px solid var(--edge); }
   .site-footer { padding-top: 5rem; }
 }
+
+/* ---------- Bewegung (Zugabe) ----------
+   Die Klassen .will-reveal/.is-inview setzt site.js; ohne Skript oder mit „Bewegung reduzieren“ liegt alles einfach da.
+   Leitidee: Fotos werden auf den Tisch gelegt, Stempel gedrückt, Unterstreichungen mit dem Stift gezogen. */
+.hero .scribble { animation: underline 1s ease-out .55s both; }
+@keyframes underline { from { background-size: 0 .3em; } }
+.will-reveal:not(.is-inview) h2::after { background-size: 0 100%; }
+.polaroid--hero { animation: land .8s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes land { from { transform: translateY(-26px) rotate(7deg) scale(1.04); } }
+.polaroid--side { animation: land-side .7s cubic-bezier(.2, .8, .3, 1) .4s both; }
+@keyframes land-side { from { opacity: 0; transform: translateY(-22px) rotate(-15deg) scale(1.08); } }
+.hero__hello { animation: hello .5s ease-out .9s both; }
+@keyframes hello { from { opacity: 0; transform: rotate(-4deg) translateX(-10px); } }
+
+.wall li.will-reveal.is-inview, .snapshot.will-reveal.is-inview, .stack.will-reveal.is-inview { animation-name: lay-down; animation-duration: .7s; }
+@keyframes lay-down { from { opacity: 0; transform: translateY(-20px) rotate(-5deg) scale(1.05); } }
+.stamps li.will-reveal.is-inview { animation-name: stamp-in; animation-duration: .32s; animation-timing-function: cubic-bezier(.3, 1.3, .6, 1); }
+@keyframes stamp-in { from { opacity: 0; transform: scale(1.7) rotate(-9deg); } }
+.clipping.will-reveal.is-inview { animation-name: paste-in; animation-duration: .9s; }
+@keyframes paste-in { from { opacity: 0; transform: translateY(26px) rotate(-6deg); } }
+.postcard.is-inview .postmark { animation: postmark .5s cubic-bezier(.3, 1.3, .6, 1) .55s both; }
+@keyframes postmark { from { opacity: 0; transform: rotate(-38deg) scale(1.5); } }
+.postcard.is-inview .stamp { animation: stick .5s ease-out .3s both; }
+@keyframes stick { from { opacity: 0; transform: translateY(-16px) rotate(14deg); } }
 
 @media (prefers-reduced-motion: reduce) {
   .note { animation: none; }
