@@ -1,0 +1,34 @@
+{
+  "phone_href": "tel:+491723614800",
+  "phone": "0172 3614800",
+  "email": "sabine.gadalla@web.de",
+  "instagram_url": "https://www.instagram.com/sabinethetasteallstars/",
+  "instagram_handle": "@sabinethetasteallstars",
+  "youtube_url": "https://www.youtube.com/@sabinegadalla9102",
+  "url_kuechenschlacht": "https://www.zdf.de/shows/die-kuechenschlacht-106",
+  "url_the_taste": "https://www.sat1.de/archiv/the-taste",
+  "url_fbs": "https://www.fbs-recklinghausen.de/",
+  "url_kochschule": "https://kochschuleessen.de/",
+  "svc_private": "Ein persönlicher Genussabend bei dir zuhause – entspannt, individuell und ohne Küchenstress.",
+  "svc_kurse": "Gemeinsam kochen, Neues lernen und genießen – von international bis deutsch.",
+  "svc_buffets": "Warm oder kalt, klassisch oder ausgefallen – passend zu Gästen, Anlass und Geschmack.",
+  "svc_supperclubs": "Kreative Gerichte, gute Gespräche und entspannte Atmosphäre bei einem gemeinsamen Abend.",
+  "pages": {
+    "index": {
+      "title": "Sabines Herzküche | Privatköchin, Buffets & Kochkurse in Recklinghausen",
+      "description": "Private Cooking, Kochkurse, Buffets und Supperclubs von Sabine Gadalla – bekannt aus „The Taste“ und der Küchenschlacht. In und um Recklinghausen."
+    },
+    "galerie": {
+      "title": "Galerie – Sabines Herzküche",
+      "description": "Buffets, Menüs und Gerichte aus Sabines Herzküche in Bildern – ein Vorgeschmack auf Private Cooking, Kochkurse und Supperclubs."
+    },
+    "impressum": {
+      "title": "Impressum – Sabines Herzküche",
+      "description": "Impressum von Sabines Herzküche: Anbieterin, Anschrift und Kontakt von Sabine Gadalla in Recklinghausen."
+    },
+    "datenschutz": {
+      "title": "Datenschutz – Sabines Herzküche",
+      "description": "Datenschutzerklärung von Sabines Herzküche: Hosting, Kontaktformular, Speicherdauer und deine Rechte."
+    }
+  }
+}
