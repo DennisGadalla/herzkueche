@@ -136,8 +136,10 @@ a { text-underline-offset: 3px; }
 .hero__actions { margin: 1.25rem -6px 0; }
 .hero__actions .btn { margin: 6px; }
 .hero__proof { display: inline-block; margin-top: 1.5rem; padding: 9px 14px 6px; background: var(--card); box-shadow: var(--shadow); font: 400 .875rem/1.5 var(--type); }
-.hero__hello { margin: 0 0 .25rem 3%; color: var(--red); font: 700 2rem/1 var(--hand); transform: rotate(-4deg); }
-.hero__hello svg { display: inline-block; width: 56px; height: auto; margin: 6px 0 0 8px; vertical-align: top; }
+.hero__hello { margin: 0 0 1.35rem 3%; color: var(--red); font: 700 2rem/1 var(--hand); transform: rotate(-4deg); }
+/* Pfeil liegt auf dem Foto und wächst mit ihm, damit die Spitze immer neben dem Kopf endet; heller Rand für Kontrast */
+.hello-arrow { position: absolute; top: -2%; left: 9%; width: 27%; height: auto; stroke: var(--red); stroke-width: 4; }
+.hello-arrow path:first-child { stroke: var(--paper); stroke-width: 10; }
 .polaroid--hero { width: 78%; max-width: 21rem; margin: 0 auto; padding: 12px 12px 0; transform: rotate(2.5deg); }
 .polaroid--hero::before { top: 8px; right: -36px; left: auto; margin: 0; transform: rotate(38deg); }
 .polaroid--hero figcaption { padding: 12px 6px 14px; font-size: 1.375rem; text-align: right; }
@@ -467,7 +469,7 @@ a { text-underline-offset: 3px; }
 @keyframes land { from { transform: translateY(-26px) rotate(7deg) scale(1.04); } }
 .polaroid--side { animation: land-side .7s cubic-bezier(.2, .8, .3, 1) .4s both; }
 @keyframes land-side { from { opacity: 0; transform: translateY(-22px) rotate(-15deg) scale(1.08); } }
-.hero__hello { animation: hello .5s ease-out .9s both; }
+.hero__hello, .hello-arrow { animation: hello .5s ease-out .9s both; }
 @keyframes hello { from { opacity: 0; transform: rotate(-4deg) translateX(-10px); } }
 
 .wall li.will-reveal.is-inview, .snapshot.will-reveal.is-inview, .stack.will-reveal.is-inview { animation-name: lay-down; animation-duration: .7s; }

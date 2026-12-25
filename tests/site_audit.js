@@ -303,6 +303,17 @@ async function checkFooterLogo(page, label) {
   assert.ok(air >= 5, `${label}: Logo ragt an den Rand seines Schilds (Abstand ${air.toFixed(1)}px)`);
 }
 
+/* Der Pfeil bei „Das bin ich!“ endet auf jedem Bildschirm direkt neben Sabines Kopf (Anteile des Fotos). */
+async function checkHelloArrow(page, label) {
+  const tip = await page.evaluate(() => {
+    const line = document.querySelector("[data-hello-arrow]");
+    const photo = document.querySelector(".polaroid--hero img").getBoundingClientRect();
+    const end = line.getPointAtLength(line.getTotalLength()).matrixTransform(line.getScreenCTM());
+    return { x: (end.x - photo.left) / photo.width, y: (end.y - photo.top) / photo.height };
+  });
+  assert.ok(tip.x > 0.26 && tip.x < 0.4 && tip.y > 0.1 && tip.y < 0.27, `${label}: Pfeil zeigt nicht auf Sabine ${JSON.stringify(tip)}`);
+}
+
 async function checkQuietPage(page, label) {
   await page.evaluate(() => window.scrollTo(0, 300));
   await page.waitForTimeout(400);
@@ -323,6 +334,7 @@ async function checkPage(browser, name, viewport) {
     await checkAccessibility(page, label);
   }
   await checkFooterLogo(page, label);
+  if (name === "index") await checkHelloArrow(page, label);
   if (viewport === "desktop") await checkKeyboard(page, label);
   if (thorough && name === "index") {
     if (viewport !== "desktop") {
