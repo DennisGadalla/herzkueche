@@ -15,7 +15,7 @@
   "svc_kurse": "Gemeinsam kochen, Neues lernen und genießen – von international bis deutsch.",
   "svc_buffets": "Warm oder kalt, klassisch oder ausgefallen – passend zu Gästen, Anlass und Geschmack.",
   "svc_supperclubs": "Kreative Gerichte, gute Gespräche und entspannte Atmosphäre bei einem gemeinsamen Abend.",
-  "motion": ".section__head, .sheet, .snapshot, .recipe, .cuisines__title, .stamps li, .wall li, .stacks__title, .stack, .clipping, .press__text, .postcard, .gallery__head, .thumbs, .cta-band",
+  "motion": ".section__head, .sheet, .snapshot, .recipe, .cuisines__title, .stamps li, .wall li, .stacks__title, .stack, .postcard, .gallery__head, .thumbs, .cta-band",
   "pages": {
     "index": {
       "title": "Sabines Herzküche | Privatköchin, Buffets & Kochkurse in Recklinghausen",

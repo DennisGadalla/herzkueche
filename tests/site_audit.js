@@ -258,14 +258,30 @@ async function checkGallery(page, label) {
   assert.equal(total, GALLERY_TOTAL, `${label}: Bildanzahl`);
 }
 
-/* Anfrage-Leiste: da, solange man stöbert – aber nie über dem Einstieg oder neben einem anderen Anfrage-Knopf. */
-async function checkStickyCta(page, label, stops) {
-  for (const [selector, expected] of stops) {
-    await page.evaluate((target) => document.querySelector(target).scrollIntoView({ block: "start", behavior: "instant" }), selector);
-    await page.waitForTimeout(300);
-    const visible = await page.locator("[data-sticky-cta]").evaluate((node) => getComputedStyle(node).visibility === "visible" && node.classList.contains("is-visible"));
-    assert.equal(visible, expected, `${label}: Anfrage-Leiste ${expected ? "fehlt" : "stört"} bei ${selector}`);
-  }
+/* Kopfbereich: Logo hängt anfangs groß über den Rand, ohne Inhalt zu verdecken, und wird beim Scrollen klein. „Anfragen“ ist immer da. */
+async function checkHeader(page, label) {
+  const scrollTo = async (top) => { await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top); await page.waitForTimeout(450); };
+  const measure = () => page.evaluate(() => {
+    const badge = document.querySelector(".brand__badge").getBoundingClientRect();
+    const hits = (node) => {
+      const box = node.getBoundingClientRect();
+      return box.width && box.left < badge.right + 8 && box.right > badge.left - 8 && box.top < badge.bottom + 8 && box.bottom > badge.top - 8; // 8px Luft
+    };
+    return {
+      width: badge.width,
+      hidden: [...document.querySelectorAll("main .note, main .label, main h1, main p, main a")].filter(hits).map((node) => node.textContent.trim().slice(0, 30)),
+      logo: document.querySelector(".brand img").getBoundingClientRect().bottom - document.querySelector(".site-header").getBoundingClientRect().bottom,
+      ask: document.querySelector(".site-header .btn").getBoundingClientRect().height,
+    };
+  });
+  await scrollTo(0);
+  const top = await measure();
+  assert.ok(top.width >= 95, `${label}: Logo hängt nicht groß im Kopfbereich (${top.width}px)`);
+  none(top.hidden, `${label}: Logo verdeckt oder berührt Inhalt`);
+  assert.ok(top.ask >= 44, `${label}: Anfragen-Knopf fehlt im Kopfbereich`);
+  await scrollTo(400);
+  assert.ok((await measure()).logo <= 0, `${label}: Logo ragt beim Scrollen in den Text`);
+  await scrollTo(0);
 }
 
 async function checkMenu(page, label) {
@@ -279,11 +295,44 @@ async function checkMenu(page, label) {
   assert.equal(await covering(page, "#about .label"), "", `${label}: Menü führt nicht zum Abschnitt`);
 }
 
+/* Das Logo muss samt Schriftzug in seinem runden Schild liegen: gemessen an den sichtbaren Bildpunkten. */
+async function checkLogoBadge(page, label, selector) {
+  const air = await page.locator(selector).evaluate(async (badge) => {
+    const image = badge.querySelector("img");
+    image.loading = "eager";
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    const { naturalWidth: width, naturalHeight: height } = image;
+    Object.assign(canvas, { width, height });
+    const pen = canvas.getContext("2d");
+    pen.drawImage(image, 0, 0);
+    const { data } = pen.getImageData(0, 0, width, height);
+    const centerX = badge.offsetWidth / 2 - (image.offsetLeft - badge.offsetLeft * (image.offsetParent !== badge));
+    const centerY = badge.offsetHeight / 2 - (image.offsetTop - badge.offsetTop * (image.offsetParent !== badge));
+    const scale = image.offsetWidth / width;
+    let reach = 0;
+    for (let i = 0; i < width * height; i += 1) {
+      if (data[i * 4 + 3] > 60) reach = Math.max(reach, Math.hypot((i % width) * scale - centerX, Math.floor(i / width) * scale - centerY));
+    }
+    return Math.min(badge.offsetWidth, badge.offsetHeight) / 2 - reach;
+  });
+  assert.ok(air >= 5, `${label}: Logo in ${selector} ragt an den Rand seines Schilds (Abstand ${air.toFixed(1)}px)`);
+}
+
+/* Der Pfeil bei „Das bin ich!“ endet auf jedem Bildschirm direkt neben Sabines Kopf (Anteile des Fotos). */
+async function checkHelloArrow(page, label) {
+  const tip = await page.evaluate(() => {
+    const line = document.querySelector("[data-hello-arrow]");
+    const photo = document.querySelector(".polaroid--hero img").getBoundingClientRect();
+    const end = line.getPointAtLength(line.getTotalLength()).matrixTransform(line.getScreenCTM());
+    return { x: (end.x - photo.left) / photo.width, y: (end.y - photo.top) / photo.height };
+  });
+  assert.ok(tip.x > 0.26 && tip.x < 0.4 && tip.y > 0.1 && tip.y < 0.27, `${label}: Pfeil zeigt nicht auf Sabine ${JSON.stringify(tip)}`);
+}
+
 async function checkQuietPage(page, label) {
   await page.evaluate(() => window.scrollTo(0, 300));
   await page.waitForTimeout(400);
-  const pushy = await page.locator("[data-sticky-cta]").evaluateAll((nodes) => nodes.filter((node) => getComputedStyle(node).display !== "none").length);
-  assert.equal(pushy, 0, `${label}: Anfrage-Leiste liegt über dem Text`);
   const gaps = await page.locator(".legal__back").evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().top - node.previousElementSibling.getBoundingClientRect().bottom));
   none(gaps.filter((gap) => gap < 32), `${label}: Knopf klebt am Text`);
 }
@@ -298,17 +347,19 @@ async function checkPage(browser, name, viewport) {
     await page.screenshot({ path: path.join(OUT, `${name}-${viewport}.png`), fullPage: true });
     await checkAccessibility(page, label);
   }
+  await checkHeader(page, label);
+  await checkLogoBadge(page, label, ".brand__badge");
+  await checkLogoBadge(page, label, ".site-footer__logo");
+  if (name === "index") await checkHelloArrow(page, label);
   if (viewport === "desktop") await checkKeyboard(page, label);
   if (thorough && name === "index") {
     if (viewport !== "desktop") {
-      await checkStickyCta(page, label, [["h1", false], [".polaroid--hero", false], [".recipe", true], ["[data-contact-form]", false]]);
-      await checkMenu(page, label);
+        await checkMenu(page, label);
     }
-    await checkLightbox(page, `${label}/zeitung`, 'a[data-lightbox="zeitung"]', 1);
+    await checkLightbox(page, `${label}/kostproben`, 'a[data-lightbox="kostproben"]', 6);
     await checkInquiry(page, label);
   }
   if (thorough && name === "galerie") {
-    if (viewport !== "desktop") await checkStickyCta(page, label, [["h1", false], ["#herzkueche .thumbs", true], [".cta-band", false]]);
     await checkGallery(page, label);
   }
   if (!["index", "galerie"].includes(name)) await checkQuietPage(page, label);
@@ -324,7 +375,7 @@ async function checkWithoutScript(browser, name) {
   const report = await page.evaluate(() => ({
     overflow: document.documentElement.scrollWidth - window.innerWidth,
     thumbs: [...document.querySelectorAll(".thumbs li")].filter((item) => item.offsetParent).length,
-    dead: [...document.querySelectorAll("[data-gallery-more], [data-form-again], [data-sticky-cta]")].filter((node) => node.offsetParent).length,
+    dead: [...document.querySelectorAll("[data-gallery-more], [data-form-again]")].filter((node) => node.offsetParent).length,
     hidden: [...document.querySelectorAll("main h1, main h2, main h3, main p, main li, main figure, main img, main a")].filter((node) => {
       const style = getComputedStyle(node);
       return !node.closest("[hidden]") && (style.opacity === "0" || style.visibility === "hidden");
@@ -378,6 +429,21 @@ async function checkLostVisitor(browser) {
   await context.close();
 }
 
+/* Langsame Verbindung: Kommen die Schriften spät, darf der Text beim Wechsel nicht springen. */
+async function checkSlowFonts(browser) {
+  for (const [name, viewport] of [["index", "wide"], ["index", "mobile"], ["galerie", "wide"], ["galerie", "mobile"]]) {
+    const { context, page } = await open(browser, ROUTES[name], viewport, {}, (tab) => tab.route("**/*.woff2", async (route) => {
+      await new Promise((done) => setTimeout(done, 900));
+      await route.continue();
+    }));
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(500);
+    const shift = await page.evaluate(() => window.__shift);
+    assert.ok(shift < 0.03, `${name}/${viewport}: Layout springt, wenn die Schriften spät laden (CLS ${shift.toFixed(3)})`);
+    await context.close();
+  }
+}
+
 /* Bewegung endet von selbst, und wer weniger Bewegung wünscht, bekommt keine. */
 async function checkCalm(browser) {
   const running = () => document.getAnimations().filter((animation) => animation.playState === "running" && animation.effect && animation.effect.target)
@@ -410,8 +476,9 @@ async function checkCalm(browser) {
       await checkWithoutScript(browser, "galerie");
       await checkOldGalleryLinks(browser);
       await checkLostVisitor(browser);
+      await checkSlowFonts(browser);
       await checkCalm(browser);
-      states += 5;
+      states += 6;
     }
     assert.ok(states, `ONLY=${ONLY} passt auf nichts`);
   } finally {
