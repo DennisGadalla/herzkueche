@@ -178,9 +178,9 @@ class HomeTest(unittest.TestCase):
     @for_pages("index")
     def test_story_keeps_the_real_credentials(self, doc):
         for needed in ("https://www.zdf.de/shows/die-kuechenschlacht-106", "https://www.sat1.de/archiv/the-taste",
-                       "https://www.fbs-recklinghausen.de/", "https://kochschuleessen.de/"):
+                       "https://www.fbs-recklinghausen.de/", "https://kochschuleessen.de/", "https://kochmomente.de/"):
             self.assertIn(needed, doc.hrefs)
-        for fact in ("Küchenschlacht", "The Taste", "Recklinghausen", "Schloss Schellenberg",
+        for fact in ("Dozentin bei Kochmomente in Bochum", "Küchenschlacht", "The Taste", "Recklinghausen", "Schloss Schellenberg",
                      "2011", "2022", "2023", "2025", "Genuss ist mein Leben", "Kochen mit Herz und Charakter"):
             self.assertIn(fact, doc.plain)
 
