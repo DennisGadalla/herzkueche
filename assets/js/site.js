@@ -1,4 +1,4 @@
-/* Sabines Herzküche – gemeinsames Verhalten der Design-Varianten.
+/* Sabines Herzküche – Verhalten der Website.
    Alles hier ist Zugabe: Ohne JavaScript bleiben Inhalte, Bildlinks und das Formular benutzbar.
    Bewusst konservative Syntax, damit auch ältere Handys das Skript ausführen. */
 (function () {
@@ -218,7 +218,18 @@
     });
   }
 
-  /* Anfrage-Knopf am unteren Rand: nur sichtbar, solange weder Einstieg noch Kontakt im Bild sind. */
+  /* Früher hatte jede Galerie eine eigene Adresse (galerie.html?g=Dining): zum passenden Album springen. */
+  function initOldGalleryLinks() {
+    var match = /[?&]g=(\w+)/.exec(window.location.search);
+    var gallery = match && doc.getElementById(match[1].toLowerCase());
+    if (!gallery || !gallery.hasAttribute("data-gallery")) return;
+    window.history.replaceState(null, "", window.location.pathname + "#" + gallery.id);
+    doc.documentElement.style.scrollBehavior = "auto"; // sofort, nicht erst die ganze Seite abfahren
+    gallery.scrollIntoView();
+    doc.documentElement.style.scrollBehavior = "";
+  }
+
+  /* Anfrage-Knopf am unteren Rand: nur sichtbar, solange kein [data-cta-zone] im Bild ist (Einstieg, Kontakt, Fuß). */
   function initStickyCta() {
     var bar = $("[data-sticky-cta]");
     var zones = $$("[data-cta-zone]");
@@ -235,26 +246,11 @@
     zones.forEach(function (zone) { observer.observe(zone); });
   }
 
-  /* Vor/Zurück für waagerechte Bildleisten ([data-scroller] > [data-scroller-track]). */
-  function initScrollers() {
-    $$("[data-scroller]").forEach(function (scroller) {
-      var track = $("[data-scroller-track]", scroller);
-      $$("[data-scroller-step]", scroller).forEach(function (button) {
-        button.hidden = false;
-        on(button, "click", function () {
-          var distance = track.clientWidth * 0.8 * Number(button.getAttribute("data-scroller-step"));
-          if (track.scrollBy) track.scrollBy({ left: distance, behavior: "smooth" });
-          else track.scrollLeft += distance;
-        });
-      });
-    });
-  }
-
   function calm() {
     return !window.matchMedia || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
-  /* Einblenden beim Scrollen: Was einblendet, nennt jede Variante in <body data-motion="Selektoren">.
+  /* Einblenden beim Scrollen: Was einblendet, steht in <body data-motion="Selektoren"> (aus site.json).
      Versteckt wird nur, was beim Laden unterhalb des Bildschirms liegt. Wer vorbeigescrollt ist, sieht alles. */
   function initMotion() {
     var selectors = doc.body.getAttribute("data-motion");
@@ -305,7 +301,7 @@
     setTimeout(function () { if (burst.parentNode) burst.parentNode.removeChild(burst); }, 2200);
   }
 
-  [initYear, initMenu, initTopics, initContactForm, initLightbox, initGalleries, initStickyCta, initScrollers, initMotion]
+  [initYear, initMenu, initTopics, initContactForm, initLightbox, initGalleries, initOldGalleryLinks, initStickyCta, initMotion]
     .forEach(function (init) {
       try { init(); } catch (error) { if (window.console) window.console.error(error); }
     });

@@ -1,0 +1,54 @@
+<div id="anfrage">
+<form class="contact-form" action="https://api.web3forms.com/submit" method="POST" data-contact-form>
+  <input type="hidden" name="access_key" value="{{web3forms_key}}">
+  <input type="hidden" name="subject" value="Neue Anfrage über Sabines Herzküche">
+  <input type="hidden" name="from_name" value="Sabines Herzküche Website">
+  <p class="botcheck" aria-hidden="true"><label>Bitte nicht ausfüllen <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off"></label></p>
+  <div class="field field--wide" data-topic-field>
+    <label for="topic">Worum geht es?</label>
+    <select id="topic" name="anliegen" required>
+      <option value="Allgemeine Anfrage">Allgemeine Anfrage</option>
+      <option value="Private Cooking">Private Cooking</option>
+      <option value="Kochkurs">Kochkurs</option>
+      <option value="Buffet">Buffet</option>
+      <option value="Supperclub">Supperclub</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="name">Dein Name</label>
+    <input id="name" type="text" name="name" required autocomplete="name">
+  </div>
+  <div class="field">
+    <label for="email">E-Mail</label>
+    <input id="email" type="email" name="email" required autocomplete="email" inputmode="email">
+  </div>
+  <div class="field">
+    <label for="phone">Telefon <span class="optional">(optional)</span></label>
+    <input id="phone" type="tel" name="telefon" autocomplete="tel" inputmode="tel">
+  </div>
+  <div class="field">
+    <label for="date">Wunschtermin <span class="optional">(optional)</span></label>
+    <input id="date" type="date" name="datum">
+  </div>
+  <div class="field">
+    <label for="location">Ort <span class="optional">(optional)</span></label>
+    <input id="location" type="text" name="ort" autocomplete="address-level2">
+  </div>
+  <div class="field">
+    <label for="party">Personenzahl <span class="optional">(optional)</span></label>
+    <input id="party" type="number" name="personenzahl" min="1" max="300" inputmode="numeric">
+  </div>
+  <div class="field field--wide">
+    <label for="message">Deine Nachricht</label>
+    <textarea id="message" name="message" required rows="5"></textarea>
+  </div>
+  <p class="form-privacy field--wide">Mit dem Absenden werden deine Angaben zur Bearbeitung der Anfrage an Web3Forms übermittelt. Details findest du in der <a href="datenschutz.html">Datenschutzerklärung</a>.</p>
+  <p class="form-status field--wide" data-form-status role="alert" hidden>Das hat leider nicht geklappt. Bitte versuche es noch einmal – oder melde dich direkt: <a href="{{phone_href}}">{{phone}}</a> · <a href="mailto:{{email}}">{{email}}</a></p>
+  <p class="form-actions field--wide"><button class="btn btn--primary" type="submit" data-busy-label="Wird gesendet …">Anfrage senden</button></p>
+</form>
+<div class="form-success" data-form-success role="status" tabindex="-1" hidden>
+  <p class="form-success__title">Danke – deine Nachricht ist unterwegs!</p>
+  <p>Ich melde mich so bald wie möglich bei dir. Wenn es eilt, erreichst du mich unter <a href="{{phone_href}}">{{phone}}</a>.</p>
+  <p><button class="btn" type="button" data-form-again>Noch eine Nachricht schreiben</button></p>
+</div>
+</div>
