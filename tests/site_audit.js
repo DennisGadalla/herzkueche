@@ -265,7 +265,7 @@ async function checkHeader(page, label) {
     const badge = document.querySelector(".brand__badge").getBoundingClientRect();
     const hits = (node) => {
       const box = node.getBoundingClientRect();
-      return box.width && box.left < badge.right && box.right > badge.left && box.top < badge.bottom && box.bottom > badge.top;
+      return box.width && box.left < badge.right + 8 && box.right > badge.left - 8 && box.top < badge.bottom + 8 && box.bottom > badge.top - 8; // 8px Luft
     };
     return {
       width: badge.width,
@@ -277,7 +277,7 @@ async function checkHeader(page, label) {
   await scrollTo(0);
   const top = await measure();
   assert.ok(top.width >= 95, `${label}: Logo hängt nicht groß im Kopfbereich (${top.width}px)`);
-  none(top.hidden, `${label}: Logo verdeckt Inhalt`);
+  none(top.hidden, `${label}: Logo verdeckt oder berührt Inhalt`);
   assert.ok(top.ask >= 44, `${label}: Anfragen-Knopf fehlt im Kopfbereich`);
   await scrollTo(400);
   assert.ok((await measure()).logo <= 0, `${label}: Logo ragt beim Scrollen in den Text`);

@@ -334,7 +334,7 @@ a { text-underline-offset: 3px; }
 .site-footer__copy { margin-top: .25rem; color: #e3d5bd; font-size: .9375rem; }
 
 /* Galerie-Seite: Polaroid-Raster */
-.page-head { max-width: 76rem; margin: 0 auto; padding: 3rem 1.125rem 1rem; text-align: center; }
+.page-head { max-width: 76rem; margin: 0 auto; padding: 4.25rem 1.125rem 1rem; text-align: center; }
 .page-head h1 { margin: 1rem 0; font-size: 3.25rem; font-size: clamp(3.25rem, 6vw, 4.75rem); }
 .page-head .lead { max-width: 38rem; margin: 0 auto; }
 .page-404 .page-head { padding-bottom: 4rem; }
@@ -372,6 +372,7 @@ a { text-underline-offset: 3px; }
 .legal .legal__back { margin-top: 2.5rem; }
 
 @media (max-width: 359px) {
+  .note { margin-top: .75rem; }
   .postmark { top: 10px; }
   .polaroid--hero figcaption { font-size: 1.1875rem; }
   .recipe h3 { font-size: 1.9375rem; }
