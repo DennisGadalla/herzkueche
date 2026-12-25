@@ -279,6 +279,30 @@ async function checkMenu(page, label) {
   assert.equal(await covering(page, "#about .label"), "", `${label}: Menü führt nicht zum Abschnitt`);
 }
 
+/* Das Logo muss samt Schriftzug in seinem runden Schild liegen: gemessen an den sichtbaren Bildpunkten. */
+async function checkFooterLogo(page, label) {
+  const air = await page.locator(".site-footer__logo").evaluate(async (badge) => {
+    const image = badge.querySelector("img");
+    image.loading = "eager";
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    const { naturalWidth: width, naturalHeight: height } = image;
+    Object.assign(canvas, { width, height });
+    const pen = canvas.getContext("2d");
+    pen.drawImage(image, 0, 0);
+    const { data } = pen.getImageData(0, 0, width, height);
+    const centerX = badge.offsetWidth / 2 - (image.offsetLeft - badge.offsetLeft * (image.offsetParent !== badge));
+    const centerY = badge.offsetHeight / 2 - (image.offsetTop - badge.offsetTop * (image.offsetParent !== badge));
+    const scale = image.offsetWidth / width;
+    let reach = 0;
+    for (let i = 0; i < width * height; i += 1) {
+      if (data[i * 4 + 3] > 60) reach = Math.max(reach, Math.hypot((i % width) * scale - centerX, Math.floor(i / width) * scale - centerY));
+    }
+    return Math.min(badge.offsetWidth, badge.offsetHeight) / 2 - reach;
+  });
+  assert.ok(air >= 5, `${label}: Logo ragt an den Rand seines Schilds (Abstand ${air.toFixed(1)}px)`);
+}
+
 async function checkQuietPage(page, label) {
   await page.evaluate(() => window.scrollTo(0, 300));
   await page.waitForTimeout(400);
@@ -298,13 +322,14 @@ async function checkPage(browser, name, viewport) {
     await page.screenshot({ path: path.join(OUT, `${name}-${viewport}.png`), fullPage: true });
     await checkAccessibility(page, label);
   }
+  await checkFooterLogo(page, label);
   if (viewport === "desktop") await checkKeyboard(page, label);
   if (thorough && name === "index") {
     if (viewport !== "desktop") {
       await checkStickyCta(page, label, [["h1", false], [".polaroid--hero", false], [".recipe", true], ["[data-contact-form]", false]]);
       await checkMenu(page, label);
     }
-    await checkLightbox(page, `${label}/zeitung`, 'a[data-lightbox="zeitung"]', 1);
+    await checkLightbox(page, `${label}/kostproben`, 'a[data-lightbox="kostproben"]', 6);
     await checkInquiry(page, label);
   }
   if (thorough && name === "galerie") {

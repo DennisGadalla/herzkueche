@@ -222,12 +222,14 @@ class HomeTest(unittest.TestCase):
         self.assertIn('href="datenschutz.html"', notice)
 
     @for_pages("index")
-    def test_gallery_teasers_and_newspaper(self, doc):
+    def test_gallery_teasers(self, doc):
         for gallery in MANIFEST:
             self.assertIn(f"galerie.html#{gallery['id'].lower()}", doc.hrefs)
-        self.assertIn("assets/img/person/kuechen-zeitung.webp", doc.hrefs, "die Zeitung muss sich groß lesen lassen")
-        self.assertTrue(any("kuechen-zeitung" in image["src"] for image in doc.all("img")))
-        self.assertIn("KI-generierte Illustration", doc.plain)
+
+    @for_pages("index")
+    def test_removed_on_request(self, doc):
+        self.assertNotIn("zeitung", doc.html.lower())
+        self.assertNotRegex(doc.html, r'postcard__hello">\s*<img')
 
     @for_pages("index")
     def test_first_screen_image_is_prioritised(self, doc):

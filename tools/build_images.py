@@ -90,10 +90,9 @@ def build_favicons(logo):
 
 def build_people():
     person = IMG / "person"
-    for name in ("sabine-1", "sabine-3"):
+    for name in ("sabine-1",):
         resized(person / f"{name}.jpg", person / f"{name}-760.webp", width=760, quality=80)
     resized(person / "sabine-4.jpg", person / "sabine-4-552.webp", width=552, quality=80)
-    resized(person / "kuechen-zeitung.webp", person / "kuechen-zeitung-760.webp", width=760, quality=70)
 
 
 def build_food():
