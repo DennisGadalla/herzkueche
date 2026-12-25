@@ -286,7 +286,6 @@
       node.classList.add("will-reveal");
       observer.observe(node);
     });
-    doc.documentElement.classList.add("has-motion");
   }
 
   /* Dankeschön nach dem Absenden: ein paar Herzen steigen auf und räumen sich selbst weg. */
