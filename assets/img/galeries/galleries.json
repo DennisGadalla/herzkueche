@@ -3,7 +3,7 @@
     {
       "id": "Buffets",
       "title": "Buffets",
-      "description": "Vielfaeltige Buffets fuer unterschiedliche Anlaesse.",
+      "description": "Vielfältige Buffets für unterschiedliche Anlässe.",
       "cover": 1,
       "pattern": "img-{}.jpg",
       "thumbnailPattern": "img-{}.webp",
@@ -12,7 +12,7 @@
     {
       "id": "Herzkueche",
       "title": "Herzküche",
-      "description": "Gerichte und Eindruecke aus meiner Kueche.",
+      "description": "Gerichte und Eindrücke aus meiner Küche.",
       "cover": 7,
       "pattern": "img-{}.jpg",
       "thumbnailPattern": "img-{}.webp",
@@ -21,7 +21,7 @@
     {
       "id": "Dining",
       "title": "Dining",
-      "description": "Menues und gedeckte Tische fuer besondere Abende.",
+      "description": "Menüs und gedeckte Tische für besondere Abende.",
       "cover": 33,
       "pattern": "img-{}.jpg",
       "thumbnailPattern": "img-{}.webp",

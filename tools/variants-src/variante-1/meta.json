@@ -1,0 +1,10 @@
+{
+  "name": "Klassisch & edel",
+  "claim": "Ruhig, warm, hochwertig",
+  "summary": "Die behutsame Weiterentwicklung der heutigen Seite: viel Luft, große Fotos, eine elegante Schrift und der Bogen aus dem Logo als wiederkehrendes Motiv. Verspielt nur im Detail: ein handgezeichneter Strich, ein Herz, das kurz schlägt.",
+  "theme_color": "#fffaf4",
+  "preload_fonts": [
+    "fraunces-soft-560.woff2"
+  ],
+  "motion": ".section__head, .about__photos, .about__text, .service, .cuisines, .bites li, .album, .press__clipping, .press__text, .contact__intro, .contact__card, .gallery__head, .thumbs, .cta-band"
+}

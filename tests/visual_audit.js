@@ -150,6 +150,39 @@ async function assertHome(page, viewportName) {
     "home/" + viewportName + ": section widths drift"
   );
 
+  // Karten-Fotos behalten ihr Seitenverhältnis, Galerie-Karten sehen nicht wie Fließtext-Links aus,
+  // „(optional)“ steht neben dem Feldnamen und der Tastaturfokus ist deutlich sichtbar.
+  await page.locator(".gallery-card").first().waitFor();
+  await page.locator(".brand").focus();
+  const polish = await page.evaluate(() => {
+    const ratios = (selector) => [...document.querySelectorAll(selector)].map((image) => {
+      const box = image.getBoundingClientRect();
+      return box.width / box.height;
+    });
+    const top = (selector) => document.querySelector(selector).getBoundingClientRect().top;
+    const card = getComputedStyle(document.querySelector(".gallery-card"));
+    return {
+      services: ratios("[data-service-card] > img"),
+      galleries: ratios(".gallery-card img"),
+      cardDecoration: card.textDecorationLine,
+      cardColor: card.color,
+      textColor: getComputedStyle(document.body).color,
+      fieldTops: [top("#email"), top("#phone")],
+      focusColor: getComputedStyle(document.activeElement).outlineColor,
+    };
+  });
+  assert.ok(polish.services.length === 4 && polish.services.every((ratio) => Math.abs(ratio - 16 / 9) < 0.03),
+    "home/" + viewportName + ": service photos lose their 16:9 shape: " + polish.services.map((ratio) => ratio.toFixed(2)));
+  if (viewportName !== "mobile") {
+    assert.ok(polish.galleries.length === 3 && polish.galleries.every((ratio) => Math.abs(ratio - 4 / 3) < 0.03),
+      "home/" + viewportName + ": gallery covers lose their 4:3 shape: " + polish.galleries.map((ratio) => ratio.toFixed(2)));
+    assert.ok(Math.abs(polish.fieldTops[0] - polish.fieldTops[1]) <= 1,
+      "home/" + viewportName + ": e-mail and phone fields are misaligned by " + Math.abs(polish.fieldTops[0] - polish.fieldTops[1]));
+  }
+  assert.equal(polish.cardDecoration, "none", "home/" + viewportName + ": gallery cards are underlined like text links");
+  assert.equal(polish.cardColor, polish.textColor, "home/" + viewportName + ": gallery card text is not the body colour");
+  assert.doesNotMatch(polish.focusColor, /rgba\(/, "home/" + viewportName + ": keyboard focus ring is translucent: " + polish.focusColor);
+
   const contactHeights = await page.evaluate(() =>
     [...document.querySelectorAll("#contact-form input:not([type=hidden]), #contact-form select")]
       .map((node) => node.getBoundingClientRect().height));
