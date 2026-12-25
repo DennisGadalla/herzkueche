@@ -30,34 +30,25 @@ jobs:
           node-version: "22"
 
       - name: Check JavaScript syntax
-        run: |
-          node --check assets/js/main.js
-          node --check assets/js/site.js
+        run: node --check assets/js/site.js
 
       - name: Install browser test tooling
         run: |
           npm install --no-save --package-lock=false playwright@1.63.0 axe-core@4.10.3
           npx playwright install --with-deps chromium
 
-      - name: Run browser regression audits
+      - name: Run browser audit
         timeout-minutes: 30
         run: |
           python -m http.server 4173 >/tmp/herzkueche-http.log 2>&1 &
           SERVER_PID=$!
           trap 'kill $SERVER_PID' EXIT
-          node tests/visual_audit.js
-          node tests/contact_form_audit.js
-          node tests/mobile_gallery_audit.js
-          node tests/platform_audit.js
-          node tests/accessibility_audit.js
-          node tests/variants_audit.js
+          node tests/site_audit.js
 
       - name: Upload visual audit screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: visual-audit
-          path: |
-            artifacts/visual
-            artifacts/variants
+          name: site-audit
+          path: artifacts/site
           if-no-files-found: ignore

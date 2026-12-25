@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Erzeugt leichte Web-Derivate aus den Originalbildern (Originale bleiben unberührt).
+"""Erzeugt leichte Web-Fassungen aus den Originalbildern (Originale bleiben unberührt).
 
 Aufruf:  python3 tools/build_images.py [--force]
 Braucht: Pillow (pip install pillow)
@@ -13,22 +13,17 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 ROOT = Path(__file__).resolve().parents[1]
 IMG = ROOT / "assets/img"
 FORCE = "--force" in sys.argv
-LARGE_EDGE = 1600  # Lightbox-Variante: längste Kante in px
+LARGE_EDGE = 1600  # Großansicht der Galerien: längste Kante in px
 
-# Kuratierte Food-Motive: slug -> (Galerie, Bildnummer, Fokus x/y für Zuschnitte)
+# Quadratische Zuschnitte für die Startseite: Name -> (Galerie, Bildnummer, Fokus x/y)
 FOOD = {
     "tomatensuppe-garnelen": ("Dining", 38, (0.5, 0.45)),
     "spaghetti-garnelen": ("Herzkueche", 3, (0.5, 0.5)),
     "caprese-pesto": ("Buffets", 13, (0.5, 0.5)),
     "himbeer-dessert": ("Dining", 7, (0.5, 0.42)),
     "bunter-salat": ("Herzkueche", 41, (0.5, 0.5)),
-    "paella": ("Buffets", 22, (0.5, 0.5)),
-    "fleisch-moehren": ("Dining", 37, (0.5, 0.5)),
+    "paella": ("Buffets", 22, (0.5, 0.28)),  # höher angesetzt: unten rechts steht jemand im Bild
     "kaese-feigen": ("Buffets", 37, (0.5, 0.6)),
-    "fisch-zitrone": ("Herzkueche", 4, (0.55, 0.45)),
-    "schmorgericht-kraeuter": ("Herzkueche", 22, (0.5, 0.5)),
-    "risotto-garnelen": ("Dining", 42, (0.5, 0.5)),
-    "tajine-topf": ("Herzkueche", 43, (0.5, 0.45)),
     "private-cooking": ("Dining", 18, (0.5, 0.5)),
     "kochkurs-ravioli": ("Herzkueche", 27, (0.5, 0.5)),
     "buffet-vielfalt": ("Buffets", 36, (0.5, 0.5)),
@@ -44,17 +39,16 @@ def load(path):
     return ImageOps.exif_transpose(Image.open(path))
 
 
-def save_webp(image, target, quality=78, lossless=False):
+def save_webp(image, target, quality):
     target.parent.mkdir(parents=True, exist_ok=True)
-    image.save(target, "WEBP", quality=quality, method=6, lossless=lossless)
-    return target
+    image.save(target, "WEBP", quality=quality, method=6)
 
 
-def resized(source, target, width=None, height=None, quality=80):
+def resized(source, target, width, quality=80):
     if is_fresh(target, source):
         return
     image = load(source)
-    scale = (width / image.width) if width else (height / image.height)
+    scale = width / image.width
     if scale < 1:
         image = image.resize((round(image.width * scale), round(image.height * scale)), Image.LANCZOS)
     save_webp(image if image.mode == "RGBA" else image.convert("RGB"), target, quality)
@@ -69,8 +63,6 @@ def cropped(source, target, size, focus, quality=72):
 def build_brand():
     logo = IMG / "logo/logo.png"
     resized(logo, IMG / "logo/logo-216.webp", width=216, quality=86)
-    for name in ("logo_aboutme", "logo_angebote", "logo_gallery", "logo_kontakt"):
-        resized(IMG / f"logo/{name}.png", IMG / f"logo/{name}-120.webp", height=120, quality=88)
     build_favicons(logo)
 
 
@@ -98,7 +90,7 @@ def build_favicons(logo):
 
 def build_people():
     person = IMG / "person"
-    for name in ("sabine-1", "sabine-2", "sabine-3"):
+    for name in ("sabine-1", "sabine-3"):
         resized(person / f"{name}.jpg", person / f"{name}-760.webp", width=760, quality=80)
     resized(person / "sabine-4.jpg", person / "sabine-4-552.webp", width=552, quality=80)
     resized(person / "kuechen-zeitung.webp", person / "kuechen-zeitung-760.webp", width=760, quality=70)
@@ -108,7 +100,6 @@ def build_food():
     for slug, (gallery, number, focus) in FOOD.items():
         source = IMG / f"galeries/{gallery}/img-{number}.jpg"
         cropped(source, IMG / f"food/{slug}-480.webp", (480, 480), focus)
-        cropped(source, IMG / f"food/{slug}-640.webp", (640, 800), focus)
 
 
 def build_gallery_large():
@@ -130,4 +121,4 @@ if __name__ == "__main__":
     build_people()
     build_food()
     build_gallery_large()
-    print("Bild-Derivate aktuell.")
+    print("Bilder sind aktuell.")

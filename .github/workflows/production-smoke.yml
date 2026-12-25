@@ -30,10 +30,11 @@ jobs:
           grep -q "Impressum" <<<"$legal"
 
           gallery="$(curl --fail --silent --show-error --location "$BASE/galerie.html?g=Buffets")"
-          grep -q "galerie-grid" <<<"$gallery"
+          grep -q "data-gallery" <<<"$gallery"
 
+          curl --fail --silent --show-error --location --output /dev/null "$BASE/assets/css/base.css"
           curl --fail --silent --show-error --location --output /dev/null "$BASE/assets/css/style.css"
-          curl --fail --silent --show-error --location --output /dev/null "$BASE/assets/js/main.js"
+          curl --fail --silent --show-error --location --output /dev/null "$BASE/assets/js/site.js"
           curl --fail --silent --show-error --location --output /dev/null "$BASE/assets/img/galeries/galleries.json"
           curl --fail --silent --show-error --location --output /dev/null "$BASE/robots.txt"
           curl --fail --silent --show-error --location --output /dev/null "$BASE/sitemap.xml"

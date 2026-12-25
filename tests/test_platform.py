@@ -1,92 +1,88 @@
-from pathlib import Path
+"""Was die Website über die einzelnen Seiten hinaus zusagt: Rechtliches, Auffindbarkeit, Bilddateien, Überwachung."""
 import json
+import re
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1]
+from site_pages import MANIFEST, ROOT, SITE, for_pages, image_numbers, page, read
+
+GALLERIES = ROOT / "assets/img/galeries"
 
 
-class PlatformQualityTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.css = (ROOT / "assets/css/style.css").read_text(encoding="utf-8")
-        cls.js = (ROOT / "assets/js/main.js").read_text(encoding="utf-8")
-        cls.impressum = (ROOT / "impressum.html").read_text(encoding="utf-8")
+class LegalTest(unittest.TestCase):
+    def test_privacy_notice_covers_hosting_form_and_rights(self):
+        privacy = page("datenschutz").plain
+        for needed in ("Datenschutzerklärung", "GitHub Pages", "Web3Forms", "Art. 6", "US-East", "Speicherdauer", "Betroffenenrechte"):
+            self.assertIn(needed, privacy)
 
-    def test_privacy_and_current_legal_surface_exist(self):
-        privacy = ROOT / "datenschutz.html"
-        self.assertTrue(privacy.is_file(), "Datenschutz page is required for the contact form")
-        privacy_text = privacy.read_text(encoding="utf-8")
-        self.assertIn("Datenschutzerklärung", privacy_text)
-        self.assertIn("GitHub Pages", privacy_text)
-        self.assertIn("Web3Forms", privacy_text)
-        self.assertIn("Art. 6", privacy_text)
-        self.assertIn("Betroffenenrechte", privacy_text)
-        self.assertIn("§ 5 DDG", self.impressum)
-        self.assertNotIn("TMG", self.impressum)
+    def test_imprint_names_the_provider(self):
+        imprint = page("impressum").plain
+        for needed in ("§ 5 DDG", "Sabine Gadalla", "Franzstr. 25", "45661 Recklinghausen", "sabine.gadalla@web.de", "+49 172 3614800"):
+            self.assertIn(needed, imprint)
+        self.assertNotIn("TMG", imprint)
 
-        for page_name in ("galerie.html", "impressum.html", "datenschutz.html"):
-            html = (ROOT / page_name).read_text(encoding="utf-8")
-            self.assertIn('href="impressum.html"', html, page_name)
-            self.assertIn('href="datenschutz.html"', html, page_name)
-        self.assertIn("enhanceFooter", self.js)
 
+class DiscoveryTest(unittest.TestCase):
     def test_search_discovery_files_are_consistent(self):
-        robots = (ROOT / "robots.txt").read_text(encoding="utf-8")
-        sitemap = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
-        self.assertIn("Sitemap: https://www.sabines-herzkueche.de/sitemap.xml", robots)
-        self.assertIn("https://www.sabines-herzkueche.de/", sitemap)
-        self.assertNotIn("impressum.html", sitemap)
-        self.assertNotIn("datenschutz.html", sitemap)
-        self.assertNotIn("galerie.html", sitemap)
+        robots, sitemap = read("robots.txt"), read("sitemap.xml")
+        self.assertIn(f"Sitemap: {SITE}sitemap.xml", robots)
+        self.assertEqual(re.findall(r"<loc>([^<]+)</loc>", sitemap), [SITE], "nur die Startseite ist für die Suche gedacht")
 
-    def test_runtime_seo_and_structured_data_are_present(self):
-        self.assertIn("enhanceMetadata", self.js)
-        for token in ("og:title", "og:description", "og:url", "og:image", "twitter:card", '"@type": "Person"'):
-            self.assertIn(token, self.js)
+    @for_pages("index")
+    def test_link_previews_work_without_javascript(self, doc):
+        content = {attrs.get("property") or attrs.get("name"): attrs.get("content") for attrs in doc.all("meta")}
+        for needed in ("og:title", "og:description", "og:locale", "og:type", "twitter:card"):
+            self.assertTrue(content.get(needed), needed)
+        self.assertEqual(content["og:url"], SITE)
+        self.assertRegex(content["og:image"], rf"^{re.escape(SITE)}assets/img/og/sabines-herzkueche\.jpg")
 
-    def test_removed_event_is_absent_from_runtime_metadata(self):
-        self.assertNotIn('"@type": "Event"', self.js)
-        self.assertNotIn("supperclub-2027-01-16", self.js)
+    @for_pages("index")
+    def test_structured_data_describes_sabine(self, doc):
+        person = json.loads(doc.structured_data)
+        self.assertEqual((person["@type"], person["name"], person["url"]), ("Person", "Sabine Gadalla", SITE))
+        self.assertTrue((ROOT / person["image"].removeprefix(SITE)).is_file())
+        for profile in person["sameAs"]:
+            self.assertIn(profile, doc.hrefs)
+        self.assertEqual(len(person["sameAs"]), 2)
 
-    def test_conversion_enhancements_are_defined(self):
-        self.assertIn("enhanceHero", self.js)
-        self.assertIn("enhanceOffer", self.js)
-        self.assertIn("enhanceContactForm", self.js)
-        self.assertIn("initStickyContact", self.js)
-        for topic in ("Private Cooking", "Kochkurs", "Buffet", "Supperclub"):
-            self.assertIn(topic, self.js)
-        for field in ('id="date"', 'id="location"', 'id="party"', 'name="botcheck"', 'datenschutz.html'):
-            self.assertIn(field, self.js)
 
-    def test_motion_and_keyboard_semantics_are_intentional(self):
-        self.assertNotIn("impressions-scroll", self.css)
-        self.assertIn("enhanceImpressions", self.js)
-        self.assertIn("data-impression-open", self.js)
-        self.assertIn("lastLightboxTrigger", self.js)
-        self.assertIn("lastLightboxTrigger?.focus", self.js)
-        self.assertIn("enhanceSkipLink", self.js)
-        self.assertIn("skip-link", self.css)
+class GalleryFilesTest(unittest.TestCase):
+    def test_manifest_lists_only_real_images(self):
+        self.assertEqual({row["id"]: len(image_numbers(row)) for row in MANIFEST}, {"Buffets": 62, "Herzkueche": 46, "Dining": 38})
+        for row in MANIFEST:
+            numbers = image_numbers(row)
+            self.assertEqual(len(numbers), len(set(numbers)))
+            for number in numbers:
+                self.assertTrue((GALLERIES / row["id"] / row["pattern"].replace("{}", str(number))).is_file(), f"{row['id']} {number}")
+        dining = next(row for row in MANIFEST if row["id"] == "Dining")
+        self.assertTrue(set(range(23, 33)).isdisjoint(image_numbers(dining)))
 
-    def test_primary_cta_uses_accessible_action_tone(self):
-        self.assertIn("--action: #ad4327", self.css.lower())
-        self.assertIn("background: var(--action)", self.css)
+    def test_thumbnails_and_large_versions_are_light(self):
+        for folder, limit in (("thumbs", 250_000), ("large", 700_000)):
+            for row in MANIFEST:
+                for number in image_numbers(row):
+                    image = GALLERIES / folder / row["id"] / f"img-{number}.webp"
+                    self.assertTrue(image.is_file(), str(image))
+                    self.assertLess(image.stat().st_size, limit, str(image))
 
-    def test_removed_event_lifecycle_is_absent(self):
-        for token in ("data-event-card", "initEventLifecycle", "initEventInquiry", "data-event-calendar"):
-            self.assertNotIn(token, self.js)
-    def test_calendar_asset_is_not_linked_from_homepage(self):
-        html = (ROOT / "index.html").read_text(encoding="utf-8")
-        self.assertNotIn("supperclub-2027-01-16", html)
-        self.assertNotIn("supperclub-2027-01-16", self.js)
-    def test_gallery_manifest_has_visual_entry_metadata(self):
-        manifest = json.loads((ROOT / "assets/img/galeries/galleries.json").read_text(encoding="utf-8"))
-        for gallery in manifest["galleries"]:
-            self.assertTrue(gallery.get("description"))
-            cover = gallery.get("cover")
-            self.assertIsInstance(cover, int)
-            thumb = ROOT / "assets/img/galeries/thumbs" / gallery["id"] / gallery["thumbnailPattern"].replace("{}", str(cover))
-            self.assertTrue(thumb.is_file(), str(thumb))
-        self.assertNotIn("&t=${encodeURIComponent", self.js)
+    def test_every_gallery_has_a_description_and_a_cover(self):
+        for row in MANIFEST:
+            self.assertTrue(row.get("description"))
+            self.assertIn(row.get("cover"), image_numbers(row))
+
+
+class MonitoringTest(unittest.TestCase):
+    def test_daily_production_check_looks_for_things_the_site_really_has(self):
+        """Sonst schlägt am nächsten Morgen die Überwachung an, obwohl die Seite in Ordnung ist."""
+        script = read(".github/workflows/production-smoke.yml")
+        for path in re.findall(r"\$BASE/([\w./-]*)", script):
+            self.assertTrue((ROOT / (path or "index.html")).is_file(), path)
+        fetched = dict(re.findall(r'(\w+)="\$\(curl [^\n]*"\$BASE/([\w.]*)[^"]*"\)"', script))
+        checks = re.findall(r'grep -q "([^"]+)" <<<"\$(\w+)"', script)
+        self.assertGreaterEqual(len(checks), 5)
+        for text, variable in checks:
+            self.assertIn(text, read(fetched[variable] or "index.html"))
+        for needed in ("assets/css/base.css", "assets/css/style.css", "assets/js/site.js"):
+            self.assertIn(needed, script)
 
 
 if __name__ == "__main__":

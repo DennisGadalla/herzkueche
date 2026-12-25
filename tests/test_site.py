@@ -1,256 +1,328 @@
-from html.parser import HTMLParser
-from pathlib import Path
-import json
+"""Strukturtests der Seiten: Inhalte, Verträge (Formular, Galerie, Rechtstexte) und Kompatibilität."""
 import re
+import subprocess
+import sys
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1]
-PAGES = [ROOT / "index.html", ROOT / "galerie.html", ROOT / "impressum.html"]
+from site_pages import MANIFEST, PAGES, ROOT, SITE, for_pages, image_numbers, page, read, without_comments
 
-VOID = {
-    "area", "base", "br", "col", "embed", "hr", "img", "input",
-    "link", "meta", "param", "source", "track", "wbr"
+STYLES = ("assets/css/base.css", "assets/css/style.css")
+SCRIPT = "assets/js/site.js"
+FORM_FIELDS = {
+    "access_key", "subject", "from_name", "botcheck", "anliegen", "name", "email",
+    "telefon", "datum", "ort", "personenzahl", "message",
+}
+SERVICES = {"Private Cooking": "Private Cooking", "Kochkurse": "Kochkurs", "Buffets": "Buffet", "Supperclubs": "Supperclub"}
+
+# Was ältere Safari-/Android-Browser nicht verstehen, hat auf der Seite nichts zu suchen.
+CSS_FORBIDDEN = {
+    r"color-mix\(": "color-mix() fehlt vor Safari 16.2",
+    r":has\(": ":has() fehlt in älteren Browsern",
+    r"@container": "Container Queries fehlen vor Safari 16",
+    r"@layer": "@layer fehlt vor Safari 15.4",
+    r"backdrop-filter": "backdrop-filter ist teuer und uneinheitlich",
+    r"\binset\s*:": "inset fehlt vor Safari 14.1 – top/right/bottom/left nutzen",
+    r"(^|[{;\s])&": "CSS-Nesting fehlt vor Safari 16.5",
+    r":is\(|:where\(": ":is()/:where() fehlen vor Safari 14",
+    r"will-change|content-visibility|contain-intrinsic-size": "Projektregel",
+    r"@import": "kein @import (blockiert das Rendern)",
+    r"url\(\s*[\"']?(https?:)?//": "keine externen Ressourcen im CSS",
+}
+JS_FORBIDDEN = {
+    r"\?\.": "Optional Chaining",
+    r"\?\?": "Nullish Coalescing",
+    r"localStorage|sessionStorage": "Projektregel: kein Web Storage",
+    r"\"HEAD\"|ResizeObserver": "Projektregel: kein Abtasten von Dateien, keine Mess-Schleifen",
+    r"\.replaceAll\(|\.at\(|structuredClone|Object\.fromEntries": "zu neue Laufzeit-API",
+    r"innerHTML\s*\+?=": "kein innerHTML",
 }
 
 
-class AuditParser(HTMLParser):
-    def __init__(self):
-        super().__init__(convert_charrefs=True)
-        self.stack = []
-        self.errors = []
-        self.ids = []
-        self.attrs_by_tag = []
-        self.text_parts = []
-
-    def handle_starttag(self, tag, attrs):
-        attrs = dict(attrs)
-        self.attrs_by_tag.append((tag, attrs))
-        if "id" in attrs:
-            self.ids.append(attrs["id"])
-        if tag not in VOID:
-            self.stack.append(tag)
-
-    def handle_startendtag(self, tag, attrs):
-        attrs = dict(attrs)
-        self.attrs_by_tag.append((tag, attrs))
-        if "id" in attrs:
-            self.ids.append(attrs["id"])
-
-    def handle_endtag(self, tag):
-        if tag in VOID:
-            return
-        if not self.stack:
-            self.errors.append(f"unexpected closing tag </{tag}>")
-            return
-        if self.stack[-1] == tag:
-            self.stack.pop()
-            return
-        self.errors.append(f"mismatched closing tag </{tag}>; open={self.stack[-1]}")
-        if tag in self.stack:
-            while self.stack and self.stack[-1] != tag:
-                self.stack.pop()
-            if self.stack:
-                self.stack.pop()
-
-    def handle_data(self, data):
-        self.text_parts.append(data)
-
-    def finish(self):
-        if self.stack:
-            self.errors.append("unclosed tags: " + ", ".join(self.stack))
+def local(doc, ref):
+    """Verweis -> (Datei, Anker). Die 404-Seite erscheint unter beliebigen Adressen und verweist deshalb ab der Wurzel."""
+    target, _, fragment = ref.partition("#")
+    target = target.partition("?")[0]
+    path = ROOT / target.lstrip("/") if target else doc.path
+    return (path / "index.html" if path.is_dir() else path), fragment
 
 
-def parse(path):
-    parser = AuditParser()
-    parser.feed(path.read_text(encoding="utf-8"))
-    parser.close()
-    parser.finish()
-    return parser
+def references(doc):
+    for _, attrs in doc.tags:
+        for ref in (attrs.get("href"), attrs.get("src")):
+            if ref and not re.match(r"(https?:|mailto:|tel:)", ref):
+                yield ref
 
 
-def find(parser, tag, **expected):
-    matches = []
-    for current_tag, attrs in parser.attrs_by_tag:
-        if current_tag != tag:
-            continue
-        if all((key in attrs if value is None else attrs.get(key) == value)
-               for key, value in expected.items()):
-            matches.append(attrs)
-    return matches
+class BuildTest(unittest.TestCase):
+    def test_generated_pages_match_their_sources(self):
+        result = subprocess.run([sys.executable, str(ROOT / "tools/build_site.py"), "--check"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_only_one_design_is_left(self):
+        leftovers = [path.name for path in ROOT.iterdir() if path.name.startswith("variant")]
+        self.assertEqual(leftovers, [])
+        for name in [f"{name}.html" for name in PAGES] + [*STYLES, SCRIPT]:
+            with self.subTest(file=name):
+                self.assertNotRegex(read(name), r"(?i)variante|entwurf|preview-bar|\{\{")
+
+    def test_share_image_has_the_size_messengers_expect(self):
+        data = (ROOT / "assets/img/og/sabines-herzkueche.jpg").read_bytes()
+        self.assertLess(len(data), 250_000)
+        at = 2
+        while data[at + 1] not in (0xC0, 0xC1, 0xC2):  # bis zum Bildkopf (SOF) vorspulen
+            at += 2 + int.from_bytes(data[at + 2:at + 4], "big")
+        height, width = (int.from_bytes(data[at + offset:at + offset + 2], "big") for offset in (5, 7))
+        self.assertEqual((width, height), (1200, 630))
 
 
-def expand_ranges(ranges):
-    numbers = []
-    for start, end in ranges:
-        numbers.extend(range(start, end + 1))
-    return numbers
+class DocumentTest(unittest.TestCase):
+    @for_pages(*PAGES)
+    def test_document_basics(self, doc):
+        self.assertEqual(doc.all("html")[0].get("lang"), "de")
+        self.assertEqual(doc.all("meta", name="viewport")[0]["content"], "width=device-width, initial-scale=1")
+        self.assertGreater(len(doc.title.strip()), 10)
+        self.assertGreater(len(doc.all("meta", name="description")[0]["content"]), 50)
+        self.assertEqual(len(doc.all("link", rel="icon")), 1)
+        self.assertEqual(len(doc.all("link", rel="apple-touch-icon")), 1)
+
+    @for_pages(*PAGES)
+    def test_styles_and_script_change_their_address_with_their_content(self, doc):
+        """Sonst zeigt der Zwischenspeicher nach einer Änderung minutenlang neue Seiten mit alten Farben."""
+        styles = [attrs["href"] for attrs in doc.all("link", rel="stylesheet")]
+        scripts = [attrs for attrs in doc.all("script") if "src" in attrs]
+        self.assertEqual(len(scripts), 1)
+        self.assertIn("defer", scripts[0])
+        for ref, name in zip([*styles, scripts[0]["src"]], [*STYLES, SCRIPT], strict=True):
+            self.assertRegex(ref, rf"^/?{re.escape(name)}\?v=[0-9a-f]{{8}}$")
+
+    @for_pages(*PAGES)
+    def test_markup_is_balanced_and_ids_are_unique(self, doc):
+        self.assertEqual(doc.errors, [])
+        self.assertEqual(len(doc.id_list), len(doc.ids))
+
+    @for_pages(*PAGES)
+    def test_only_the_homepage_is_offered_to_search_engines(self, doc):
+        robots = " ".join(attrs["content"] for attrs in doc.all("meta", name="robots"))
+        canonical = [attrs["href"] for attrs in doc.all("link", rel="canonical")]
+        if doc.path.name == "index.html":
+            self.assertNotIn("noindex", robots)
+            self.assertEqual(canonical, [SITE])
+        else:
+            self.assertIn("noindex", robots)
+            self.assertEqual(canonical, [])
+
+    @for_pages(*PAGES)
+    def test_landmarks_and_skip_link(self, doc):
+        self.assertEqual(len(doc.all("h1")), 1)
+        self.assertEqual(len(doc.all("main", id="main")), 1)
+        self.assertEqual(len(doc.all("header")), 1)
+        self.assertEqual(len(doc.all("footer")), 1)
+        self.assertEqual(doc.all("a", class_="skip-link")[0]["href"], "#main")
+        for nav in doc.all("nav"):
+            self.assertTrue(nav.get("aria-label"), "nav braucht einen Namen")
+
+    @for_pages(*PAGES)
+    def test_heading_outline_has_no_gaps(self, doc):
+        previous = 0
+        for level, text in doc.headings:
+            self.assertTrue(text.strip(), "leere Überschrift")
+            self.assertLessEqual(level, previous + 1, f"Sprung auf h{level}: {text!r}")
+            previous = level
+
+    @for_pages(*PAGES)
+    def test_local_references_resolve(self, doc):
+        for ref in references(doc):
+            if doc.path.name == "404.html":
+                self.assertRegex(ref, r"^[/#]", "die 404-Seite erscheint auch unter tieferen Adressen")
+            else:
+                self.assertFalse(ref.startswith("/"), f"root-absoluter Pfad: {ref}")
+            path, fragment = local(doc, ref)
+            self.assertTrue(path.is_file(), f"fehlt: {ref}")
+            if fragment and path.suffix == ".html":
+                ids = doc.ids if path == doc.path else page(path.stem).ids
+                self.assertIn(fragment, ids, f"Anker fehlt: {ref}")
+
+    @for_pages(*PAGES)
+    def test_images_reserve_space_describe_themselves_and_stay_light(self, doc):
+        eager = 0
+        for image in doc.all("img"):
+            self.assertIn("alt", image, image.get("src"))
+            self.assertTrue(image.get("width") and image.get("height"), image.get("src"))
+            self.assertNotRegex(image["src"], r"img/(unused|events)/")
+            self.assertLess(local(doc, image["src"])[0].stat().st_size, 250_000, image["src"])
+            eager += image.get("loading") != "lazy"
+        self.assertLessEqual(eager, 4, "nur Bilder im ersten Bildschirm dürfen sofort laden")
+
+    @for_pages(*PAGES)
+    def test_new_tabs_are_isolated(self, doc):
+        for link in doc.all("a", target="_blank"):
+            self.assertIn("noopener", link.get("rel", ""), link.get("href"))
+
+    @for_pages(*PAGES)
+    def test_every_page_leads_to_the_others(self, doc):
+        reached = {(path.name, fragment) for path, fragment in (local(doc, ref) for ref in references(doc))}
+        for needed in (("index.html", ""), ("galerie.html", ""), ("impressum.html", ""), ("datenschutz.html", ""),
+                       ("index.html", "about"), ("index.html", "angebot"), ("index.html", "kontakt")):
+            if needed != (doc.path.name, ""):
+                self.assertIn(needed, reached)
 
 
-class SiteStructureTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.index = (ROOT / "index.html").read_text(encoding="utf-8")
-        cls.index_parser = parse(ROOT / "index.html")
-        cls.index_text = " ".join(cls.index_parser.text_parts)
-        cls.css = (ROOT / "assets/css/style.css").read_text(encoding="utf-8")
-        cls.js = (ROOT / "assets/js/main.js").read_text(encoding="utf-8")
+class HomeTest(unittest.TestCase):
+    @for_pages("index")
+    def test_contact_facts(self, doc):
+        for needed in ("tel:+491723614800", "mailto:sabine.gadalla@web.de",
+                       "https://www.instagram.com/sabinethetasteallstars/",
+                       "https://www.youtube.com/@sabinegadalla9102"):
+            self.assertIn(needed, doc.hrefs)
 
-    def test_all_html_pages_are_balanced_and_ids_unique(self):
-        for page in PAGES:
-            with self.subTest(page=page.name):
-                parser = parse(page)
-                self.assertEqual(parser.errors, [])
-                self.assertEqual(len(parser.ids), len(set(parser.ids)))
+    @for_pages("index")
+    def test_story_keeps_the_real_credentials(self, doc):
+        for needed in ("https://www.zdf.de/shows/die-kuechenschlacht-106", "https://www.sat1.de/archiv/the-taste",
+                       "https://www.fbs-recklinghausen.de/", "https://kochschuleessen.de/"):
+            self.assertIn(needed, doc.hrefs)
+        for fact in ("Küchenschlacht", "The Taste", "Recklinghausen", "Schloss Schellenberg",
+                     "2011", "2022", "2023", "2025", "Genuss ist mein Leben", "Kochen mit Herz und Charakter"):
+            self.assertIn(fact, doc.plain)
 
-    def test_all_pages_share_one_stylesheet_and_one_script(self):
-        for page in PAGES:
-            with self.subTest(page=page.name):
-                parser = parse(page)
-                styles = find(parser, "link", rel="stylesheet")
-                scripts = find(parser, "script", src="assets/js/main.js")
-                self.assertEqual([x.get("href") for x in styles], ["assets/css/style.css"])
-                self.assertEqual(len(scripts), 1)
-                html = page.read_text(encoding="utf-8")
-                self.assertNotIn("site-polish.css", html)
-                self.assertNotIn("site-polish.js", html)
+    @for_pages("index")
+    def test_known_section_addresses_keep_working(self, doc):
+        sections = {attrs.get("id") for attrs in doc.all("section")}
+        self.assertLessEqual({"about", "angebot", "impressionen", "kontakt"}, sections)
 
-    def test_favicon_exists_and_is_valid_on_every_page(self):
-        expected = "assets/img/logo/logo.png"
-        self.assertTrue((ROOT / expected).is_file())
-        for page in PAGES:
-            parser = parse(page)
-            icons = find(parser, "link", rel="icon", href=expected)
-            self.assertEqual(len(icons), 1, page.name)
+    @for_pages("index")
+    def test_every_service_can_be_requested(self, doc):
+        links = [attrs for _, attrs in doc.tags if "data-service-topic" in attrs]
+        self.assertEqual({link["data-service-topic"] for link in links}, set(SERVICES.values()))
+        self.assertEqual({link.get("href") for link in links}, {"#anfrage"}, "Anfrage-Links führen direkt zum Formular")
+        self.assertLessEqual(set(SERVICES), {text.strip() for level, text in doc.headings if level == 3})
+        options = {attrs.get("value") for attrs in doc.all("option")}
+        self.assertLessEqual({*SERVICES.values(), "Allgemeine Anfrage"}, options)
+        for cuisine in ("italienisch", "arabisch", "asiatisch", "indisch", "spanisch", "türkisch"):
+            self.assertIn(cuisine, doc.plain.lower())
 
-    def test_core_sections_exist(self):
-        for section_id in (
-            "about", "angebot", "impressionen", "kontakt"
-        ):
-            self.assertTrue(find(self.index_parser, "section", id=section_id), section_id)
+    @for_pages("index")
+    def test_contact_form_contract(self, doc):
+        form = [attrs for attrs in doc.all("form") if "data-contact-form" in attrs]
+        self.assertEqual(len(form), 1)
+        self.assertEqual(form[0]["action"], "https://api.web3forms.com/submit")
+        self.assertEqual(form[0]["method"].upper(), "POST")
+        controls = [attrs for tag, attrs in doc.tags if tag in ("input", "select", "textarea")]
+        self.assertEqual({attrs.get("name") for attrs in controls}, FORM_FIELDS)
+        self.assertRegex(doc.all("input", name="access_key")[0]["value"], r"^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
+        labelled = {attrs.get("for") for attrs in doc.all("label")}
+        for control in controls:
+            if control.get("type") != "hidden" and control.get("name") != "botcheck":
+                self.assertIn(control.get("id"), labelled, control.get("name"))
+        for name in ("anliegen", "name", "email", "message"):
+            self.assertIn("required", [c for c in controls if c.get("name") == name][0])
+        self.assertTrue(any("data-form-status" in attrs for _, attrs in doc.tags))
+        self.assertTrue(any("data-form-success" in attrs for _, attrs in doc.tags))
+        notice = doc.html.split('class="form-privacy', 1)[1].split("</p>", 1)[0]
+        self.assertIn("Web3Forms", notice)
+        self.assertIn('href="datenschutz.html"', notice)
 
-    def test_hero_image_is_eager_and_high_priority(self):
-        hero = find(
-            self.index_parser, "img", **{"class": "hero-portrait"},
-            src="assets/img/person/sabine-beim-anrichten.webp",
-        )
+    @for_pages("index")
+    def test_gallery_teasers_and_newspaper(self, doc):
+        for gallery in MANIFEST:
+            self.assertIn(f"galerie.html#{gallery['id'].lower()}", doc.hrefs)
+        self.assertIn("assets/img/person/kuechen-zeitung.webp", doc.hrefs, "die Zeitung muss sich groß lesen lassen")
+        self.assertTrue(any("kuechen-zeitung" in image["src"] for image in doc.all("img")))
+        self.assertIn("KI-generierte Illustration", doc.plain)
+
+    @for_pages("index")
+    def test_first_screen_image_is_prioritised(self, doc):
+        hero = doc.all("img", fetchpriority="high")
         self.assertEqual(len(hero), 1)
-        self.assertEqual(hero[0].get("loading"), "eager")
-        self.assertEqual(hero[0].get("fetchpriority"), "high")
-        self.assertTrue(hero[0].get("width"))
-        self.assertTrue(hero[0].get("height"))
+        self.assertNotEqual(hero[0].get("loading"), "lazy")
 
-    def test_about_newspaper_links_to_the_labeled_full_size_image(self):
-        about = self.index.split('<section id="about"', 1)[1].split("</section>", 1)[0]
-        newspaper = "assets/img/person/kuechen-zeitung.webp"
-        self.assertIn(f'href="{newspaper}"', about)
-        self.assertIn(f'src="{newspaper}"', about)
-        self.assertIn("KI-generierte Illustration", about)
-        self.assertTrue((ROOT / newspaper).is_file())
 
-    def test_home_impression_strip_is_static_and_lightweight(self):
-        imgs = [attrs for tag, attrs in self.index_parser.attrs_by_tag
-                if tag == "img" and attrs.get("data-impression") is not None]
-        self.assertEqual(len(imgs), 6)
-        unique_sources = {img.get("src") for img in imgs}
-        self.assertEqual(unique_sources, {
-            "assets/img/impressions/impression-4.jpg",
-            "assets/img/impressions/impression-9.jpg",
-            "assets/img/impressions/impression-10.jpg",
-        })
-        for src in unique_sources:
-            path = ROOT / src
-            self.assertTrue(path.is_file())
-            self.assertLess(path.stat().st_size, 250_000, src)
+class GalleryTest(unittest.TestCase):
+    @for_pages("galerie")
+    def test_every_gallery_image_is_linked_to_its_large_version(self, doc):
+        for gallery in MANIFEST:
+            key = gallery["id"].lower()
+            self.assertIn(key, doc.ids)
+            links = doc.all("a", **{"data-lightbox": key})
+            self.assertEqual([link["href"] for link in links],
+                             [f"assets/img/galeries/large/{gallery['id']}/img-{n}.webp" for n in image_numbers(gallery)])
+        self.assertIn("Vielfältige Buffets", doc.plain)
 
-    def test_supperclub_event_is_absent_but_general_service_remains(self):
-        for token in ("data-event-card", "supperclub-2027-01-16", "Supperclub Dinner", "16. Januar 2027", "poster-dialog"):
-            self.assertNotIn(token, self.index)
-        self.assertIn('<option value="Supperclub">Supperclub</option>', self.index)
 
-    def test_supperclub_service_uses_non_event_imagery(self):
-        self.assertIn('["Supperclubs", "Supperclub",', self.js)
-        self.assertIn("assets/img/galeries/thumbs/Dining/img-34.webp", self.js)
-        self.assertNotIn("assets/img/events/", self.js)
-    def test_event_content_and_cta_are_removed(self):
-        for token in ("Supperclub Dinner", "16. Januar 2027", "109 € pro Person", "data-event-inquiry"):
-            self.assertNotIn(token, self.index)
-    def test_event_poster_is_not_in_homepage_markup(self):
-        self.assertNotIn("supperclub-2027-01-16", self.index)
-        self.assertNotIn("event-poster", self.index)
-        self.assertNotIn("poster-dialog", self.index)
-    def test_contact_form_wiring(self):
-        forms = find(
-            self.index_parser,
-            "form",
-            id="contact-form",
-            action="https://api.web3forms.com/submit",
-            method="POST",
-        )
-        self.assertEqual(len(forms), 1)
-        self.assertEqual(len(find(self.index_parser, "input", name="access_key", type="hidden")), 1)
-        self.assertEqual(len(find(self.index_parser, "input", id="contact-subject", name="subject", type="hidden")), 1)
-        self.assertEqual(len(find(self.index_parser, "input", id="email", name="email", type="email")), 1)
-        self.assertEqual(len(find(self.index_parser, "input", id="phone", name="telefon", type="tel")), 1)
-        self.assertEqual(len(find(self.index_parser, "textarea", id="message", name="message")), 1)
-        self.assertEqual(len(find(self.index_parser, "select", id="topic", name="anliegen")), 1)
-        self.assertEqual(len(find(self.index_parser, "a", href="tel:+491723614800")), 1)
+class NotFoundTest(unittest.TestCase):
+    @for_pages("404")
+    def test_lost_visitors_find_their_way(self, doc):
+        """Wer noch einen Link auf einen alten Entwurf hat, landet hier und kommt mit einem Tipp zur Startseite."""
+        main = doc.html.split("<main", 1)[1].split("</main>", 1)[0]
+        self.assertRegex(main, r'class="btn btn--primary" href="/"')
+        self.assertIn('href="/galerie.html"', main)
 
-    def test_gallery_manifest_lists_only_real_images(self):
-        manifest = json.loads((ROOT / "assets/img/galeries/galleries.json").read_text(encoding="utf-8"))
-        rows = manifest["galleries"]
-        expected_counts = {"Buffets": 62, "Herzkueche": 46, "Dining": 38}
-        self.assertEqual({row["id"] for row in rows}, set(expected_counts))
 
-        for row in rows:
-            self.assertEqual(row["pattern"], "img-{}.jpg")
-            self.assertEqual(row["thumbnailPattern"], "img-{}.webp")
-            numbers = expand_ranges(row["ranges"])
-            self.assertEqual(len(numbers), expected_counts[row["id"]])
-            self.assertEqual(len(numbers), len(set(numbers)))
-            for number in numbers:
-                source = ROOT / "assets/img/galeries" / row["id"] / f"img-{number}.jpg"
-                self.assertTrue(source.is_file(), str(source))
+class MotionTest(unittest.TestCase):
+    """Bewegung ist Zugabe: Welche Elemente einblenden, sagt die Seite selbst – verstecken darf nur das Skript."""
 
-        dining = next(row for row in rows if row["id"] == "Dining")
-        dining_numbers = set(expand_ranges(dining["ranges"]))
-        self.assertTrue(set(range(23, 33)).isdisjoint(dining_numbers))
+    @for_pages("index", "galerie")
+    def test_pages_name_what_scrolls_into_view(self, doc):
+        selectors = [part for part in doc.all("body")[0].get("data-motion", "").split(",") if part.strip()]
+        self.assertGreaterEqual(len(selectors), 3)
 
-    def test_gallery_thumbnails_exist_and_are_lightweight(self):
-        manifest = json.loads((ROOT / "assets/img/galeries/galleries.json").read_text(encoding="utf-8"))
-        checked = 0
-        for row in manifest["galleries"]:
-            for number in expand_ranges(row["ranges"]):
-                thumb = ROOT / "assets/img/galeries/thumbs" / row["id"] / f"img-{number}.webp"
-                self.assertTrue(thumb.is_file(), str(thumb))
-                self.assertLess(thumb.stat().st_size, 250_000, str(thumb))
-                checked += 1
-        self.assertEqual(checked, 146)
+    def test_reveals_happen_only_through_script_classes(self):
+        js = read(SCRIPT)
+        for token in ("data-motion", "IntersectionObserver", "prefers-reduced-motion", "will-reveal", "is-inview", "burst__piece"):
+            self.assertIn(token, js)
+        css = without_comments(read("assets/css/base.css"))
+        self.assertRegex(css, r"\.will-reveal\s*\{[^}]*opacity:\s*0")
+        self.assertRegex(css, r"@keyframes reveal-up\s*\{\s*from\s*\{[^}]*\}\s*\}", "ohne Zielbild, damit gedrehte Elemente in ihrer Lage landen")
+        for name in STYLES:
+            self.assertNotRegex(without_comments(read(name)), r"\[data-motion[^{]*\{[^}]*opacity:\s*0", name)
 
-    def test_javascript_has_no_runtime_file_probing_or_localstorage_cache(self):
-        forbidden = [
-            'method: "HEAD"', "probeExists", "discoverNumberedImages",
-            "localStorage", "sniffPatternAt", "MISS_LIMIT"
-        ]
-        for token in forbidden:
-            self.assertNotIn(token, self.js)
-        self.assertIn("GALLERY_BATCH_SIZE", self.js)
-        self.assertIn("thumbnailPattern", self.js)
-        self.assertNotIn("data-event-end", self.js)
-        self.assertNotIn("past-events-list", self.js)
 
-    def test_css_avoids_rendering_and_compositor_shortcuts_that_can_pop_in(self):
-        self.assertNotIn("will-change:", self.css)
-        self.assertNotIn("content-visibility:", self.css)
-        self.assertNotIn("contain-intrinsic-size:", self.css)
-        self.assertNotRegex(self.css, r"\.card\s*\{[^}]*opacity\s*:\s*0")
-        self.assertIn("prefers-reduced-motion", self.css)
-        self.assertNotIn(".galerie-grid { grid-template-columns: 1fr; }", self.css)
+class CompatibilityTest(unittest.TestCase):
+    def stylesheets(self):
+        for name in STYLES:
+            yield name, without_comments(read(name))
 
-    def test_no_root_absolute_local_asset_paths(self):
-        for page in PAGES:
-            html = page.read_text(encoding="utf-8")
-            self.assertNotIn('src="/assets/', html)
-            self.assertNotIn('href="/assets/', html)
+    def test_css_avoids_features_older_phones_lack(self):
+        for name, css in self.stylesheets():
+            for pattern, reason in CSS_FORBIDDEN.items():
+                with self.subTest(file=name, rule=reason):
+                    self.assertIsNone(re.search(pattern, css, re.M), reason)
+
+    def test_flex_layouts_do_not_rely_on_gap(self):
+        for name, css in self.stylesheets():
+            for block in re.findall(r"\{([^{}]*)\}", css):
+                if re.search(r"display\s*:\s*(inline-)?flex", block):
+                    with self.subTest(file=name, block=block.strip()[:60]):
+                        self.assertNotRegex(block, r"(^|;|\s)(row-|column-)?gap\s*:", "flex-gap fehlt vor Safari 14.1")
+
+    def test_fonts_are_local_light_and_swap(self):
+        used = set()
+        for name, css in self.stylesheets():
+            for face in re.findall(r"@font-face\s*\{([^}]*)\}", css):
+                with self.subTest(file=name, face=face.strip()[:40]):
+                    self.assertIn("font-display: swap", face)
+                    font = (ROOT / name).parent / re.search(r'url\("([^"]+\.woff2)"\)', face).group(1)
+                    self.assertTrue(font.is_file(), font)
+                    self.assertLess(font.stat().st_size, 60_000, f"{font.name} ist zu groß")
+                    used.add(font.name)
+        shipped = {path.name for path in (ROOT / "assets/fonts").glob("*.woff2")}
+        self.assertEqual(shipped, used, "jede ausgelieferte Schrift wird auch benutzt")
+        self.assertEqual(len(list((ROOT / "assets/fonts").glob("*.txt"))), len(used), "je Schrift ein Lizenztext")
+
+    def test_motion_respects_user_preference(self):
+        base = read("assets/css/base.css")
+        self.assertIn("prefers-reduced-motion: reduce", base)
+        self.assertRegex(base, r"animation-duration:\s*0\.01ms\s*!important")
+
+    def test_script_stays_conservative(self):
+        js = re.sub(r"/\*.*?\*/|//[^\n]*", "", read(SCRIPT), flags=re.S)
+        for pattern, reason in JS_FORBIDDEN.items():
+            with self.subTest(rule=reason):
+                self.assertIsNone(re.search(pattern, js), reason)
+
+    def test_page_weight_budget(self):
+        for name, limit in {"assets/css/style.css": 40_000, "assets/css/base.css": 12_000, SCRIPT: 16_000}.items():
+            with self.subTest(file=name):
+                self.assertLess((ROOT / name).stat().st_size, limit)
 
 
 if __name__ == "__main__":

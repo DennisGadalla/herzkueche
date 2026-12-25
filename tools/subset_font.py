@@ -2,8 +2,7 @@
 """Schneidet eine (variable) Schrift auf den deutschen Zeichenvorrat zu und friert Achsen ein.
 
 Aufruf:  python3 tools/subset_font.py QUELLE.woff2 ZIEL.woff2 [achse=wert ...]
-Beispiel: python3 tools/subset_font.py fraunces-latin-full-normal.woff2 \\
-              assets/fonts/fraunces-soft-560.woff2 wght=560 SOFT=100 WONK=0 opsz=40
+Beispiel: python3 tools/subset_font.py caveat-latin-wght-normal.woff2 assets/fonts/caveat-700.woff2 wght=700
 Braucht: fonttools, brotli (pip install fonttools brotli)
 """
 import sys
