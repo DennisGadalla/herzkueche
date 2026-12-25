@@ -429,6 +429,21 @@ async function checkLostVisitor(browser) {
   await context.close();
 }
 
+/* Langsame Verbindung: Kommen die Schriften spät, darf der Text beim Wechsel nicht springen. */
+async function checkSlowFonts(browser) {
+  for (const [name, viewport] of [["index", "wide"], ["index", "mobile"], ["galerie", "wide"], ["galerie", "mobile"]]) {
+    const { context, page } = await open(browser, ROUTES[name], viewport, {}, (tab) => tab.route("**/*.woff2", async (route) => {
+      await new Promise((done) => setTimeout(done, 900));
+      await route.continue();
+    }));
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(500);
+    const shift = await page.evaluate(() => window.__shift);
+    assert.ok(shift < 0.03, `${name}/${viewport}: Layout springt, wenn die Schriften spät laden (CLS ${shift.toFixed(3)})`);
+    await context.close();
+  }
+}
+
 /* Bewegung endet von selbst, und wer weniger Bewegung wünscht, bekommt keine. */
 async function checkCalm(browser) {
   const running = () => document.getAnimations().filter((animation) => animation.playState === "running" && animation.effect && animation.effect.target)
@@ -461,8 +476,9 @@ async function checkCalm(browser) {
       await checkWithoutScript(browser, "galerie");
       await checkOldGalleryLinks(browser);
       await checkLostVisitor(browser);
+      await checkSlowFonts(browser);
       await checkCalm(browser);
-      states += 5;
+      states += 6;
     }
     assert.ok(states, `ONLY=${ONLY} passt auf nichts`);
   } finally {

@@ -301,6 +301,9 @@ class CompatibilityTest(unittest.TestCase):
         for name, css in self.stylesheets():
             for face in re.findall(r"@font-face\s*\{([^}]*)\}", css):
                 with self.subTest(file=name, face=face.strip()[:40]):
+                    if "url(" not in face:  # Ersatzschrift vom Gerät: lädt nichts, muss nur gleich breit laufen
+                        self.assertRegex(face, r"src: local\(.*size-adjust: [\d.]+%")
+                        continue
                     self.assertIn("font-display: swap", face)
                     font = (ROOT / name).parent / re.search(r'url\("([^"]+\.woff2)"\)', face).group(1)
                     self.assertTrue(font.is_file(), font)

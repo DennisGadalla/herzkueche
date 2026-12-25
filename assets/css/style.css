@@ -18,6 +18,11 @@
   font-weight: 400 700; font-style: normal; font-display: swap;
 }
 
+/* Ersatzschriften bis zum Laden: auf dieselbe Laufweite gebracht, damit beim Wechsel nichts springt */
+@font-face { font-family: "Caveat Ersatz"; src: local("Arial"), local("ArialMT"), local("Roboto"), local("Roboto-Regular"), local("Helvetica"), local("Liberation Sans"), local("LiberationSans"); font-weight: 700; size-adjust: 74%; ascent-override: 129.7%; descent-override: 40.5%; line-gap-override: 0%; }
+@font-face { font-family: "Special Elite Ersatz"; src: local("Arial"), local("ArialMT"), local("Roboto"), local("Roboto-Regular"), local("Helvetica"), local("Liberation Sans"), local("LiberationSans"); font-weight: 400; size-adjust: 113.5%; ascent-override: 62%; descent-override: 26%; line-gap-override: 0%; }
+@font-face { font-family: "Lora Ersatz"; src: local("Arial"), local("ArialMT"), local("Roboto"), local("Roboto-Regular"), local("Helvetica"), local("Liberation Sans"), local("LiberationSans"); font-weight: 400 700; size-adjust: 103.7%; ascent-override: 97.4%; descent-override: 26%; line-gap-override: 0%; }
+
 :root {
   --paper: #f7f0e3;
   --card: #fffdf7;
@@ -32,9 +37,9 @@
   --edge: #8a7060;
   --focus: #3b2a20;
   --anchor-offset: 5.5rem;
-  --hand: "Caveat", "Segoe Print", "Bradley Hand", cursive;
-  --type: "Special Elite", "Courier New", Courier, monospace;
-  --text: "Lora", Georgia, "Times New Roman", serif;
+  --hand: "Caveat", "Caveat Ersatz", "Segoe Print", "Bradley Hand", cursive;
+  --type: "Special Elite", "Special Elite Ersatz", "Courier New", Courier, monospace;
+  --text: "Lora", "Lora Ersatz", Georgia, "Times New Roman", serif;
   --shadow: 0 1px 2px rgba(59, 42, 32, .16), 0 8px 18px rgba(59, 42, 32, .14);
   --shadow-up: 0 2px 3px rgba(59, 42, 32, .16), 0 18px 32px rgba(59, 42, 32, .24);
   --check: linear-gradient(90deg, rgba(181, 43, 25, .52) 50%, transparent 50%), linear-gradient(rgba(181, 43, 25, .52) 50%, transparent 50%);
