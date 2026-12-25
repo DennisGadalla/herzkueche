@@ -229,21 +229,13 @@
     doc.documentElement.style.scrollBehavior = "";
   }
 
-  /* Anfrage-Knopf am unteren Rand: nur sichtbar, solange kein [data-cta-zone] im Bild ist (Einstieg, Kontakt, Fuß). */
-  function initStickyCta() {
-    var bar = $("[data-sticky-cta]");
-    var zones = $$("[data-cta-zone]");
-    if (!bar || !zones.length || !("IntersectionObserver" in window)) return;
-    var inView = [];
-    var observer = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        var at = inView.indexOf(entry.target);
-        if (entry.isIntersecting && at < 0) inView.push(entry.target);
-        if (!entry.isIntersecting && at >= 0) inView.splice(at, 1);
-      });
-      bar.classList.toggle("is-visible", inView.length === 0);
-    });
-    zones.forEach(function (zone) { observer.observe(zone); });
+  /* Logo-Schild im Kopfbereich: am Seitenanfang groß, beim Scrollen klein (Stil in style.css). */
+  function initHeader() {
+    var header = $(".site-header");
+    if (!header) return;
+    function update() { header.classList.toggle("is-scrolled", window.pageYOffset > 24); }
+    window.addEventListener("scroll", update, { passive: true });
+    update();
   }
 
   function calm() {
@@ -301,7 +293,7 @@
     setTimeout(function () { if (burst.parentNode) burst.parentNode.removeChild(burst); }, 2200);
   }
 
-  [initYear, initMenu, initTopics, initContactForm, initLightbox, initGalleries, initOldGalleryLinks, initStickyCta, initMotion]
+  [initYear, initMenu, initTopics, initContactForm, initLightbox, initGalleries, initOldGalleryLinks, initHeader, initMotion]
     .forEach(function (init) {
       try { init(); } catch (error) { if (window.console) window.console.error(error); }
     });

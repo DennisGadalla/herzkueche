@@ -258,14 +258,30 @@ async function checkGallery(page, label) {
   assert.equal(total, GALLERY_TOTAL, `${label}: Bildanzahl`);
 }
 
-/* Anfrage-Leiste: da, solange man stöbert – aber nie über dem Einstieg oder neben einem anderen Anfrage-Knopf. */
-async function checkStickyCta(page, label, stops) {
-  for (const [selector, expected] of stops) {
-    await page.evaluate((target) => document.querySelector(target).scrollIntoView({ block: "start", behavior: "instant" }), selector);
-    await page.waitForTimeout(300);
-    const visible = await page.locator("[data-sticky-cta]").evaluate((node) => getComputedStyle(node).visibility === "visible" && node.classList.contains("is-visible"));
-    assert.equal(visible, expected, `${label}: Anfrage-Leiste ${expected ? "fehlt" : "stört"} bei ${selector}`);
-  }
+/* Kopfbereich: Logo hängt anfangs groß über den Rand, ohne Inhalt zu verdecken, und wird beim Scrollen klein. „Anfragen“ ist immer da. */
+async function checkHeader(page, label) {
+  const scrollTo = async (top) => { await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top); await page.waitForTimeout(450); };
+  const measure = () => page.evaluate(() => {
+    const badge = document.querySelector(".brand__badge").getBoundingClientRect();
+    const hits = (node) => {
+      const box = node.getBoundingClientRect();
+      return box.width && box.left < badge.right && box.right > badge.left && box.top < badge.bottom && box.bottom > badge.top;
+    };
+    return {
+      width: badge.width,
+      hidden: [...document.querySelectorAll("main .note, main .label, main h1, main p, main a")].filter(hits).map((node) => node.textContent.trim().slice(0, 30)),
+      logo: document.querySelector(".brand img").getBoundingClientRect().bottom - document.querySelector(".site-header").getBoundingClientRect().bottom,
+      ask: document.querySelector(".site-header .btn").getBoundingClientRect().height,
+    };
+  });
+  await scrollTo(0);
+  const top = await measure();
+  assert.ok(top.width >= 95, `${label}: Logo hängt nicht groß im Kopfbereich (${top.width}px)`);
+  none(top.hidden, `${label}: Logo verdeckt Inhalt`);
+  assert.ok(top.ask >= 44, `${label}: Anfragen-Knopf fehlt im Kopfbereich`);
+  await scrollTo(400);
+  assert.ok((await measure()).logo <= 0, `${label}: Logo ragt beim Scrollen in den Text`);
+  await scrollTo(0);
 }
 
 async function checkMenu(page, label) {
@@ -280,8 +296,8 @@ async function checkMenu(page, label) {
 }
 
 /* Das Logo muss samt Schriftzug in seinem runden Schild liegen: gemessen an den sichtbaren Bildpunkten. */
-async function checkFooterLogo(page, label) {
-  const air = await page.locator(".site-footer__logo").evaluate(async (badge) => {
+async function checkLogoBadge(page, label, selector) {
+  const air = await page.locator(selector).evaluate(async (badge) => {
     const image = badge.querySelector("img");
     image.loading = "eager";
     await image.decode();
@@ -300,7 +316,7 @@ async function checkFooterLogo(page, label) {
     }
     return Math.min(badge.offsetWidth, badge.offsetHeight) / 2 - reach;
   });
-  assert.ok(air >= 5, `${label}: Logo ragt an den Rand seines Schilds (Abstand ${air.toFixed(1)}px)`);
+  assert.ok(air >= 5, `${label}: Logo in ${selector} ragt an den Rand seines Schilds (Abstand ${air.toFixed(1)}px)`);
 }
 
 /* Der Pfeil bei „Das bin ich!“ endet auf jedem Bildschirm direkt neben Sabines Kopf (Anteile des Fotos). */
@@ -317,8 +333,6 @@ async function checkHelloArrow(page, label) {
 async function checkQuietPage(page, label) {
   await page.evaluate(() => window.scrollTo(0, 300));
   await page.waitForTimeout(400);
-  const pushy = await page.locator("[data-sticky-cta]").evaluateAll((nodes) => nodes.filter((node) => getComputedStyle(node).display !== "none").length);
-  assert.equal(pushy, 0, `${label}: Anfrage-Leiste liegt über dem Text`);
   const gaps = await page.locator(".legal__back").evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().top - node.previousElementSibling.getBoundingClientRect().bottom));
   none(gaps.filter((gap) => gap < 32), `${label}: Knopf klebt am Text`);
 }
@@ -333,19 +347,19 @@ async function checkPage(browser, name, viewport) {
     await page.screenshot({ path: path.join(OUT, `${name}-${viewport}.png`), fullPage: true });
     await checkAccessibility(page, label);
   }
-  await checkFooterLogo(page, label);
+  await checkHeader(page, label);
+  await checkLogoBadge(page, label, ".brand__badge");
+  await checkLogoBadge(page, label, ".site-footer__logo");
   if (name === "index") await checkHelloArrow(page, label);
   if (viewport === "desktop") await checkKeyboard(page, label);
   if (thorough && name === "index") {
     if (viewport !== "desktop") {
-      await checkStickyCta(page, label, [["h1", false], [".polaroid--hero", false], [".recipe", true], ["[data-contact-form]", false]]);
-      await checkMenu(page, label);
+        await checkMenu(page, label);
     }
     await checkLightbox(page, `${label}/kostproben`, 'a[data-lightbox="kostproben"]', 6);
     await checkInquiry(page, label);
   }
   if (thorough && name === "galerie") {
-    if (viewport !== "desktop") await checkStickyCta(page, label, [["h1", false], ["#herzkueche .thumbs", true], [".cta-band", false]]);
     await checkGallery(page, label);
   }
   if (!["index", "galerie"].includes(name)) await checkQuietPage(page, label);
@@ -361,7 +375,7 @@ async function checkWithoutScript(browser, name) {
   const report = await page.evaluate(() => ({
     overflow: document.documentElement.scrollWidth - window.innerWidth,
     thumbs: [...document.querySelectorAll(".thumbs li")].filter((item) => item.offsetParent).length,
-    dead: [...document.querySelectorAll("[data-gallery-more], [data-form-again], [data-sticky-cta]")].filter((node) => node.offsetParent).length,
+    dead: [...document.querySelectorAll("[data-gallery-more], [data-form-again]")].filter((node) => node.offsetParent).length,
     hidden: [...document.querySelectorAll("main h1, main h2, main h3, main p, main li, main figure, main img, main a")].filter((node) => {
       const style = getComputedStyle(node);
       return !node.closest("[hidden]") && (style.opacity === "0" || style.visibility === "hidden");

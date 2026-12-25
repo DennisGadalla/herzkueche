@@ -84,7 +84,7 @@ a { text-underline-offset: 3px; }
   -webkit-clip-path: polygon(0 0, 3% 12%, 0 25%, 3% 37%, 0 50%, 3% 62%, 0 75%, 3% 87%, 0 100%, 100% 100%, 97% 87%, 100% 75%, 97% 62%, 100% 50%, 97% 37%, 100% 25%, 97% 12%, 100% 0);
   clip-path: polygon(0 0, 3% 12%, 0 25%, 3% 37%, 0 50%, 3% 62%, 0 75%, 3% 87%, 0 100%, 100% 100%, 97% 87%, 100% 75%, 97% 62%, 100% 50%, 97% 37%, 100% 25%, 97% 12%, 100% 0);
 }
-.note::before, .wall li:nth-child(even) .polaroid::before {
+.wall li:nth-child(even) .polaroid::before {
   content: ""; position: absolute; z-index: 2; top: -8px; left: 50%; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #f39a88 0, #c8321f 45%, #8c1f11 100%);
   box-shadow: 1px 3px 3px rgba(59, 42, 32, .4);
@@ -100,10 +100,12 @@ a { text-underline-offset: 3px; }
 /* Kopfzeile */
 .site-header { position: -webkit-sticky; position: sticky; top: 0; z-index: 30; background: var(--paper); box-shadow: 0 1px 0 rgba(59, 42, 32, .16), 0 4px 14px rgba(59, 42, 32, .14); }
 .site-header__inner { display: flex; align-items: center; min-height: 64px; }
-.brand { display: flex; align-items: center; margin-right: auto; padding: 4px 0; color: var(--ink); text-decoration: none; }
-.brand img { width: 50px; }
-.brand span { margin-left: 10px; font: 700 1.625rem/1 var(--hand); white-space: nowrap; }
-.site-nav, .site-header .btn { display: none; }
+.brand { position: relative; flex: 0 0 auto; width: 104px; height: 64px; margin-right: auto; }
+/* Logo-Schild: hängt am Seitenanfang groß über den Rand, beim Scrollen (.is-scrolled) schrumpft es in die Leiste */
+.brand__badge { position: absolute; top: 6px; left: 0; width: 104px; height: 104px; border-radius: 50%; transform: translate(-27px, -26px) scale(.76); transition: transform .25s ease-out, box-shadow .25s ease-out; }
+.js .site-header:not(.is-scrolled) .brand__badge { background: var(--paper); box-shadow: 0 5px 12px rgba(59, 42, 32, .28); transform: none; }
+.brand img { width: 66px; margin: 18px auto 0; }
+.site-nav { display: none; }
 .site-nav a { display: inline-block; padding: 15px 11px 9px; font: 400 .9375rem/1.4 var(--type); letter-spacing: .08em; text-transform: uppercase; text-decoration: none; }
 .menu { position: relative; margin-left: 10px; }
 .menu summary { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: 2px solid var(--ink); border-radius: var(--sketch); background: var(--card); list-style: none; cursor: pointer; }
@@ -121,15 +123,16 @@ a { text-underline-offset: 3px; }
 .book__page { position: relative; min-width: 0; background-color: var(--paper); }
 .hero__text { padding: 2rem 1.25rem 2.25rem; border-radius: 6px 6px 0 0; background-image: linear-gradient(0deg, rgba(59, 42, 32, .14), rgba(59, 42, 32, 0) 30px); }
 .hero__photos { padding: 2.25rem 1.25rem 2.5rem; border-radius: 0 0 6px 6px; background-image: linear-gradient(180deg, rgba(59, 42, 32, .14), rgba(59, 42, 32, 0) 30px); }
+/* Lebensmotto als angeklebter Geschenkanhänger mit gesteppter Naht */
 .note {
-  position: relative; display: inline-block; max-width: 12.5rem; margin: 0 0 1.25rem -2px; padding: 1.4rem 1.25rem 1.1rem;
-  border-bottom-right-radius: 48px 8px;
-  background: var(--note) linear-gradient(170deg, rgba(255, 255, 255, .4), rgba(255, 255, 255, 0) 40%, rgba(196, 150, 20, .16));
-  box-shadow: 2px 7px 10px rgba(59, 42, 32, .22);
-  font: 700 1.75rem/1 var(--hand);
-  transform: rotate(-4deg); transform-origin: 50% 8px; animation: sway 2.5s ease-in-out 2;
+  display: table; margin: 0 4px 1.5rem auto; padding: 1.35rem 1.4rem .95rem; border-radius: 10px;
+  background: var(--card); box-shadow: 0 6px 14px rgba(59, 42, 32, .22);
+  color: var(--red); font: 700 1.875rem/1 var(--hand); text-align: center;
+  transform: rotate(3deg); transform-origin: 50% 0; animation: sway 2.5s ease-in-out 2;
 }
-@keyframes sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(-2.2deg); } }
+.note::after { content: ""; position: absolute; top: 6px; right: 6px; bottom: 6px; left: 6px; border: 1.5px dashed rgba(181, 43, 25, .5); border-radius: 7px; pointer-events: none; }
+.note svg { display: inline-block; width: 24px; height: auto; margin-left: 7px; vertical-align: -2px; }
+@keyframes sway { 0%, 100% { transform: rotate(3deg); } 50% { transform: rotate(1.2deg); } }
 .hero h1 { margin-bottom: 1.25rem; font-size: 3.5rem; font-size: clamp(3.5rem, 6.3vw, 5.25rem); line-height: .95; }
 .scribble { padding-bottom: .08em; background: var(--scribble) no-repeat 0 100%; background-size: 100% .3em; white-space: nowrap; }
 .hero .lead { max-width: 31em; }
@@ -324,7 +327,6 @@ a { text-underline-offset: 3px; }
 .site-footer__legal { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid rgba(247, 240, 227, .28); }
 .site-footer__legal a { display: inline-block; min-width: 44px; padding: 14px 12px 10px; font: 400 .875rem/1.45 var(--type); letter-spacing: .1em; text-transform: uppercase; text-decoration: none; }
 .site-footer__copy { margin-top: .25rem; color: #e3d5bd; font-size: .9375rem; }
-.sticky-cta { box-shadow: 0 3px 0 var(--red-dark), 0 12px 26px rgba(46, 28, 19, .45); }
 
 /* Galerie-Seite: Polaroid-Raster */
 .page-head { max-width: 76rem; margin: 0 auto; padding: 3rem 1.125rem 1rem; text-align: center; }
@@ -389,7 +391,6 @@ a { text-underline-offset: 3px; }
 
 @media (min-width: 600px) {
   .wrap { padding: 0 1.75rem; }
-  .site-header .btn { display: inline-block; }
   .hero { padding: 22px 0 40px; background-size: 44px 44px; }
   .hero .wrap { padding: 0 20px; }
   .hero__text { padding: 2.5rem 2.25rem 2.75rem; }
@@ -423,8 +424,6 @@ a { text-underline-offset: 3px; }
   body { font-size: 1.125rem; }
   .lead { font-size: 1.25rem; }
   .site-header__inner { min-height: 74px; }
-  .brand img { width: 58px; }
-  .brand span { font-size: 1.875rem; }
   .site-nav { display: block; margin-right: 6px; }
   .menu { display: none; }
   .hero { padding: 30px 0 56px; background-size: 52px 52px; }
@@ -437,7 +436,7 @@ a { text-underline-offset: 3px; }
     padding: 2.75rem 2.5rem 3rem; border-radius: 0 6px 6px 0;
     background-image: linear-gradient(90deg, rgba(59, 42, 32, .17), rgba(59, 42, 32, 0) 60px), linear-gradient(270deg, #d8cab0 0, #d8cab0 1px, #f3ebda 1px, #f3ebda 3px, #d8cab0 3px, #d8cab0 4px, #f3ebda 4px, #f3ebda 6px, #d8cab0 6px, #d8cab0 7px, rgba(216, 202, 176, 0) 7px);
   }
-  .note { margin-bottom: 1.5rem; font-size: 2rem; max-width: 14rem; }
+  .note { margin: 0 0 1.75rem; font-size: 2.25rem; }
   .book::after { bottom: -40px; width: 26px; height: 66px; margin-left: -13px; }
   .hero__hello { margin-left: 2%; font-size: 2.25rem; }
   .polaroid--hero { width: 72%; max-width: 23rem; margin-right: 9%; }
